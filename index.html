@@ -22,8 +22,11 @@
     .pill-btn:hover { transform: translateY(-1px); }
     .pill-btn.solid { background: var(--cta-bg); color: var(--cta-ink); border-color: var(--cta-bg); }
     .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } .shell { padding: 16px 14px 32px; } .hero { padding: 16px 16px; } }
+    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } .card.featured { grid-template-columns: 1fr; } .shell { padding: 16px 14px 32px; } .hero { padding: 16px 16px; } }
     .card { display: flex; flex-direction: column; text-decoration: none; color: inherit; background: var(--card); backdrop-filter: blur(12px); border: 1px solid var(--card-b); border-radius: 16px; overflow: hidden; transition: transform 0.2s ease, border-color 0.2s ease; }
+    .card.featured { grid-column: 1 / -1; display: grid; grid-template-columns: 1.15fr 1fr; }
+    .card.featured .thumb-wrap { border-bottom: none; border-right: 1px solid var(--card-b); height: 100%; }
+    @media (max-width: 760px) { .card.featured .thumb-wrap { border-right: none; border-bottom: 1px solid var(--card-b); } }
     .card:hover { transform: translateY(-3px); border-color: rgba(124, 232, 230, 0.55); }
     html.is-paper .card:hover { border-color: rgba(20, 20, 22, 0.45); }
     .thumb-wrap { position: relative; aspect-ratio: 760 / 460; background: #0E131B; overflow: hidden; border-bottom: 1px solid var(--card-b); }
@@ -64,16 +67,32 @@
       </div>
       <div class="hero-acts">
         <button type="button" class="pill-btn solid" id="btn-theme">宣纸浅色</button>
-        <a class="pill-btn" href="wave_shooter.html">直接开玩波纹战机</a>
+        <a class="pill-btn" href="silent_wave.html">试玩《静默波纹》</a>
+        <a class="pill-btn" href="wave_shooter.html">波纹战机</a>
         <a class="pill-btn" href="https://github.com/Dorava-Xu/math-graphics-lab" target="_blank" rel="noopener">GitHub 仓库 ↗</a>
       </div>
     </header>
 
     <section class="grid" aria-label="核心数学图形展品">
+      <a class="card featured" href="silent_wave.html">
+        <div class="thumb-wrap">
+          <img src="assets/thumb_silent.jpg" alt="静默波纹声呐潜行实机画面" />
+          <span class="idx-tag">01 · STEALTH · NEW</span>
+        </div>
+        <div class="body">
+          <div class="card-head"><h2 class="card-title">静默波纹 · 声呐潜行</h2><span class="card-en">Silent Wave</span></div>
+          <p class="card-desc">石柱、信标与猎手隐匿于有序底波中；释放声呐投射真实 2D 射线阴影显形，顺波滑行匿迹、逆波急冲掀乱波，还可投掷扰波石在远处搓出湍流调虎离山。</p>
+          <div class="card-foot">
+            <div class="tags"><span class="tag">射线声呐阴影</span><span class="tag">顺逆波潜行</span><span class="tag">扰波石诱饵</span></div>
+            <span class="go">进入潜行 →</span>
+          </div>
+        </div>
+      </a>
+
       <a class="card" href="wave_shooter.html">
         <div class="thumb-wrap">
           <img src="assets/thumb_shooter.jpg" alt="波纹战机 v16 实机画面" />
-          <span class="idx-tag">01 · GAME · v16</span>
+          <span class="idx-tag">02 · SHOOTER · v16</span>
         </div>
         <div class="body">
           <div class="card-head"><h2 class="card-title">波纹战机</h2><span class="card-en">Wave Shooter</span></div>
@@ -88,7 +107,7 @@
       <a class="card" href="wave_ui.html">
         <div class="thumb-wrap">
           <img src="assets/thumb_3d_display.jpg" alt="GPU 真 3D 波纹显示器 v12 实机画面" />
-          <span class="idx-tag">02 · 3D SDF · v12</span>
+          <span class="idx-tag">03 · 3D SDF · v12</span>
         </div>
         <div class="body">
           <div class="card-head"><h2 class="card-title">GPU 真 3D 波纹显示器</h2><span class="card-en">3D Wave Display</span></div>
@@ -103,7 +122,7 @@
       <a class="card" href="studio.html">
         <div class="thumb-wrap">
           <img src="assets/thumb_studio.jpg" alt="11 种数学结构与 6 种交互工坊预览" />
-          <span class="idx-tag">03 · 11×6 STUDIO</span>
+          <span class="idx-tag">04 · 11×6 STUDIO</span>
         </div>
         <div class="body">
           <div class="card-head"><h2 class="card-title">11 数学结构 × 6 交互总工坊</h2><span class="card-en">Math Art Studio</span></div>
@@ -118,7 +137,7 @@
       <a class="card" href="wave_lab.html">
         <div class="thumb-wrap">
           <img src="assets/thumb_wave_lab.jpg" alt="Wave 波绘图像与雕塑全息工坊预览" />
-          <span class="idx-tag">04 · HOLOGRAM LAB</span>
+          <span class="idx-tag">05 · HOLOGRAM LAB</span>
         </div>
         <div class="body">
           <div class="card-head"><h2 class="card-title">Wave 图像与雕塑全息工坊</h2><span class="card-en">Wave Sculpture Lab</span></div>
