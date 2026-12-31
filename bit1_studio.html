@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>M:PY · 01-BIT 数学波纹交互界面 (v8)</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; width: 100%; min-height: 100%; background: #EFECE5; color: #111111; color-scheme: light; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "PingFang SC", sans-serif; }
+    .b1-wrap { max-width: 1020px; margin: 0 auto; padding: 14px 16px 26px; display: flex; flex-direction: column; gap: 12px; }
+    .b1-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; background: #FAF8F3; border: 1px solid #18181B; }
+    .b1-title { margin: 0; font-size: 14px; font-weight: 800; letter-spacing: 0.04em; }
+    .b1-sub { font-size: 11px; color: #3F3F46; }
+    .b1-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 660px) { .b1-nav { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); } }
+    .b1-btn-slot { display: block; width: 100%; aspect-ratio: 128 / 44; image-rendering: pixelated; image-rendering: crisp-edges; cursor: pointer; background: #0D0D0F; touch-action: none; }
+    .b1-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 12px; align-items: start; }
+    @media (max-width: 820px) { .b1-grid { grid-template-columns: 1fr; } }
+    .b1-stage-frame { position: relative; background: #0D0D0F; border: 1px solid #18181B; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .b1-stage-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-size: 11px; color: #F4F2EC; letter-spacing: 0.03em; }
+    .b1-canvas-wrap { position: relative; width: 100%; aspect-ratio: 1 / 1; max-height: 600px; margin: 0 auto; background: #0D0D0F; overflow: hidden; }
+    #bit1-stage { display: block; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; cursor: crosshair; touch-action: none; }
+    .b1-drop { position: absolute; inset: 12px; border: 2px dashed #F4F2EC; background: rgba(13,13,15,0.88); color: #F4F2EC; display: none; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; pointer-events: none; }
+    .b1-drop.show { display: flex; }
+    .b1-side { background: #FAF8F3; border: 1px solid #18181B; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .b1-sec { border: 1px solid #CFCAC0; background: #FFFFFF; padding: 9px; display: flex; flex-direction: column; gap: 7px; }
+    .b1-sec-h { font-size: 10.5px; font-weight: 800; color: #27272A; letter-spacing: 0.04em; text-transform: uppercase; }
+    .b1-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+    .b1-act { appearance: none; border: 1px solid #18181B; background: #FFFFFF; color: #111111; padding: 4px 8px; font-family: inherit; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .b1-act:hover { background: #E5E1D8; }
+    .b1-act.on { background: #111111; color: #F4F2EC; }
+    .b1-input { width: 100%; border: 1px solid #18181B; padding: 5px 8px; font-family: inherit; font-size: 12px; background: #FFFFFF; color: #111111; -webkit-text-fill-color: #111111; }
+    .b1-row { display: flex; flex-direction: column; gap: 2px; font-size: 11px; }
+    .b1-row-top { display: flex; justify-content: space-between; }
+    .b1-row input[type="range"] { width: 100%; margin: 0; accent-color: #111111; cursor: pointer; }
+    .b1-link { font-size: 11px; color: #111111; text-decoration: none; border: 1px solid #18181B; padding: 3px 8px; background: #FFFFFF; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <div class="b1-wrap">
+    <header class="b1-head">
+      <div>
+        <h1 class="b1-title">M:PY // 01-BIT MATHEMATICAL WAVE INTERFACE</h1>
+        <div class="b1-sub">悬停文字按钮产生 1-Bit 相位波纹 · 按压弹性位压反色 · 点击触发波前场变形切景 · 零音频</div>
+      </div>
+      <div class="b1-pills">
+        <a class="b1-link" href="index.html">← 展厅</a>
+        <a class="b1-link" href="wave_lab.html">Wave 雕塑工坊</a>
+        <a class="b1-link" href="studio.html">11 风格主舞台</a>
+      </div>
+    </header>
+
+    <!-- 5 Sculptural Canvas-Rendered 1-Bit Interactive Text Buttons -->
+    <nav id="bit1-btn-rail" class="b1-nav" aria-label="1-Bit Scene Switcher"></nav>
+
+    <div class="b1-grid">
+      <div class="b1-stage-frame" id="b1-drop-zone">
+        <div class="b1-stage-meta">
+          <span id="b1-scene-label">01 · MONOLITH // 1-BIT PHASE TYPOGRAPHY</span>
+          <span id="b1-mode-label">MODE: WAVE 1-BIT · 2PX</span>
+        </div>
+        <div class="b1-canvas-wrap">
+          <canvas id="bit1-stage"></canvas>
+          <div id="b1-drop-hint" class="b1-drop">松开鼠标 → 转换为 1-BIT 数学波纹图像</div>
+        </div>
+      </div>
+
+      <aside class="b1-side">
+        <div class="b1-sec">
+          <div class="b1-sec-h">01 / 1-BIT 图像渲染模式</div>
+          <div class="b1-pills" id="b1-modes">
+            <button type="button" class="b1-act on" data-m="wave1bit">波纹 1-BIT</button>
+            <button type="button" class="b1-act" data-m="bayer1bit">拜耳 BAYER</button>
+            <button type="button" class="b1-act" data-m="atkinson1bit">阿特金森</button>
+            <button type="button" class="b1-act" data-m="screen1bit">驻波网点</button>
+          </div>
+        </div>
+
+        <div class="b1-sec">
+          <div class="b1-sec-h">02 / 实时文字变形 &amp; 本地传图</div>
+          <div style="display:flex;gap:5px;">
+            <input type="text" id="b1-text-in" class="b1-input" value="形波" maxlength="6" placeholder="输入 1~6 字触发变形..." />
+            <button type="button" class="b1-act on" id="b1-morph-txt">变形</button>
+          </div>
+          <div class="b1-pills">
+            <button type="button" class="b1-act" id="b1-up-btn">⬆ 上传图片 1-BIT</button>
+            <button type="button" class="b1-act" id="b1-pulse-btn">⚡ 波前脉冲</button>
+          </div>
+          <input type="file" id="b1-file" accept="image/*" style="display:none;" />
+        </div>
+
+        <div class="b1-sec">
+          <div class="b1-sec-h">03 / 像素粒度 &amp; 光学极性</div>
+          <div class="b1-pills" id="b1-scales">
+            <button type="button" class="b1-act" data-sc="1">1PX 极细</button>
+            <button type="button" class="b1-act on" data-sc="2">2PX 经典</button>
+            <button type="button" class="b1-act" data-sc="3">3PX 复古</button>
+          </div>
+          <div class="b1-pills">
+            <button type="button" class="b1-act" id="b1-inv-btn">◐ 黑白反相</button>
+            <button type="button" class="b1-act on" id="b1-rgb-btn">◈ 瞬态色散 RGB</button>
+          </div>
+        </div>
+
+        <div class="b1-sec" id="b1-sliders"></div>
+
+        <button type="button" class="b1-act on" id="b1-export-btn" style="width:100%;padding:7px;">⬇ 导出无损 1-BIT PNG</button>
+      </aside>
+    </div>
+  </div>
+
+  <script src="core.js"></script>
+  <script src="wave_sculpture.js"></script>
+  <script src="bit1_engine.js"></script>
+  <script src="bit1_ui.js"></script>
+</body>
+</html>

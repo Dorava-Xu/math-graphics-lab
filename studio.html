@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>M:PY · 11 数学结构 × 6 种交互总工坊</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="studio-root">
+    <canvas id="art-canvas"></canvas>
+
+    <!-- Ultra-minimal top pill (auto-fades while drawing) -->
+    <div id="hud-bar" role="toolbar" aria-label="Art Styles & Interaction Modes">
+      <a href="index.html" class="hud-btn" style="text-decoration:none;" title="返回数学图形实验总展厅">← 展厅</a>
+      <span class="hud-sep"></span>
+      <button type="button" class="hud-btn hud-nav" id="btn-prev-style" title="上一个数学结构">◀</button>
+      <select id="style-select" class="hud-select" aria-label="选择数学结构">
+        <option value="cubeWave">01 Cube Wave</option>
+        <option value="optics">02 Bitcrusher</option>
+        <option value="molecules">03 Molecules</option>
+        <option value="fourier">04 Fourier 轮旋</option>
+        <option value="wave">05 Wave 干涉网</option>
+        <option value="quadtree">06 Quadtree 折叠</option>
+        <option value="lenses">07 Lenses 透镜</option>
+        <option value="truchet">08 Truchet 圆弧</option>
+        <option value="hilbert">09 Hilbert 走线</option>
+        <option value="voronoi">10 Voronoi 晶胞</option>
+        <option value="slitscan">11 Slit-Scan 琴弦</option>
+      </select>
+      <button type="button" class="hud-btn hud-nav" id="btn-next-style" title="下一个数学结构">▶</button>
+      <span class="hud-sep"></span>
+      <select id="mode-select" class="hud-select" aria-label="选择交互方式">
+        <option value="draw">手绘 Draw</option>
+        <option value="dwell">凝视 Dwell</option>
+        <option value="keyboard">键盘 Key</option>
+        <option value="mic">声学 Mic</option>
+        <option value="pose">姿态 Pose</option>
+        <option value="scroll">滚轮 Scroll</option>
+      </select>
+      <span class="hud-sep"></span>
+      <button type="button" class="hud-btn" id="btn-params" title="展开/收起参数调节面板">调参</button>
+      <button type="button" class="hud-btn" id="btn-export" title="导出高清 PNG">PNG</button>
+    </div>
+
+    <!-- Contextual Non-Click Mode Control Bar -->
+    <div id="mode-bar" class="mode-bar hidden" aria-label="Mode Controls"></div>
+
+    <!-- Collapsible Manual Parameter Drawer -->
+    <aside id="param-drawer" class="param-drawer hidden" aria-label="Parameters">
+      <div class="pd-head">
+        <span>参数调节 · Parameters</span>
+        <div style="display:flex;gap:4px;">
+          <button type="button" class="pd-mini-btn" id="btn-reset-params">重置</button>
+          <button type="button" class="pd-mini-btn" id="btn-close-params">收起</button>
+        </div>
+      </div>
+      <div id="pd-global" class="pd-section"></div>
+      <div id="pd-style" class="pd-section"></div>
+    </aside>
+  </div>
+
+  <script src="core.js"></script>
+  <script src="effects_spectrum.js"></script>
+  <script src="effects_math.js"></script>
+  <script src="effects_topo.js"></script>
+  <script src="effects_field.js"></script>
+  <script src="interaction_modes.js"></script>
+  <script src="studio.js"></script>
+</body>
+</html>

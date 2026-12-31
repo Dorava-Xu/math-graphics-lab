@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>M:PY v12 · GPU 真 3D 可旋转波纹显示器</title>
+  <style>
+    :root { color-scheme: light; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #F1ECE5; color: #111111; font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
+    .wui-root { position: relative; width: 100%; height: 100%; padding: 20px 22px 34px; display: flex; flex-direction: column; }
+    .wui-screen { position: relative; flex: 1; width: 100%; background: #131315; overflow: hidden; }
+    #wave-ui-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    .wui-bar { position: absolute; left: 22px; right: 22px; bottom: 7px; height: 22px; display: flex; align-items: center; justify-content: space-between; font-size: 11px; }
+    .wui-bar-l { display: flex; align-items: center; gap: 8px; }
+    .wui-toggle-btn { appearance: none; border: 1px solid #C8C1B6; background: #FAF8F3; color: #111111; border-radius: 999px; padding: 2px 10px; font-size: 11px; font-weight: 600; cursor: pointer; line-height: 1.4; }
+    .wui-toggle-btn:hover { background: #E9E3D8; }
+    .wui-toggle-btn.on { background: #111111; color: #F7F4EE; border-color: #111111; }
+    .wui-fps { font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; color: #6B655D; }
+    .wui-hint { font-size: 10.5px; color: #78716C; }
+    .wui-mark { display: inline-flex; gap: 2px; align-items: center; }
+    .wui-sq { width: 8px; height: 8px; display: inline-block; }
+    .wui-drawer { position: absolute; left: 28px; bottom: 40px; width: min(350px, calc(100% - 56px)); max-height: calc(100% - 70px); overflow-y: auto; background: rgba(250, 248, 243, 0.96); border: 1px solid #C8C1B6; border-radius: 12px; padding: 12px 14px; box-shadow: 0 12px 32px rgba(17, 17, 19, 0.22); display: none; flex-direction: column; gap: 9px; z-index: 20; }
+    .wui-drawer.open { display: flex; }
+    .wui-dhead { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; color: #111111; }
+    .wui-algos { display: flex; flex-wrap: wrap; gap: 5px; }
+    .wui-chip { appearance: none; border: 1px solid #C8C1B6; background: #FFFFFF; color: #111111; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .wui-chip.on { background: #111111; color: #FFFFFF; border-color: #111111; }
+    .wui-sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+    .wui-srow { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: #111111; }
+    .wui-shead { display: flex; justify-content: space-between; font-family: ui-monospace, Consolas, "PingFang SC", sans-serif; }
+    .wui-sval { color: #57534E; font-weight: 600; }
+    .wui-srow input[type="range"] { width: 100%; margin: 0; accent-color: #111111; cursor: pointer; }
+    .wui-dfoot { display: flex; flex-wrap: wrap; gap: 5px; padding-top: 6px; border-top: 1px solid #E2DCD2; }
+    .wui-paste-box { display: none; flex-direction: column; gap: 5px; padding-top: 4px; }
+    .wui-paste-box.open { display: flex; }
+    .wui-paste-ta { width: 100%; min-height: 62px; border: 1px solid #C8C1B6; border-radius: 8px; padding: 6px 8px; font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; background: #FFFFFF; color: #111111; caret-color: #111111; -webkit-text-fill-color: #111111; }
+  </style>
+</head>
+<body>
+  <div class="wui-root" id="wui-root">
+    <div class="wui-screen">
+      <canvas id="wave-ui-canvas"></canvas>
+      <input type="file" id="wave-ui-file" accept="image/*" style="display:none;" />
+    </div>
+    <div class="wui-bar">
+      <div class="wui-bar-l">
+        <a href="index.html" class="wui-toggle-btn" style="text-decoration:none;">← 展厅</a>
+        <button type="button" class="wui-toggle-btn">参数 (P)</button>
+        <span class="wui-fps">60 FPS</span>
+        <span class="wui-hint">中键/右键拖转 3D · 滚轮缩放 · R 复位</span>
+      </div>
+      <span class="wui-mark" aria-hidden="true">
+        <span class="wui-sq" style="background:#0038FF"></span>
+        <span class="wui-sq" style="background:#00C853"></span>
+        <span class="wui-sq" style="background:#FF1E3C"></span>
+      </span>
+    </div>
+    <aside class="wui-drawer" aria-label="波纹显示器参数">
+      <div class="wui-dhead"><span>波纹显示器参数</span><button type="button" class="wui-chip wui-close-btn">收起</button></div>
+      <div class="wui-algos">
+        <button type="button" class="wui-chip on" data-preset="verticalDeep">竖丝深弯 (默认)</button>
+        <button type="button" class="wui-chip" data-preset="diagCarve">斜纹字雕 (-37°)</button>
+      </div>
+      <div class="wui-algos">
+        <button type="button" class="wui-chip on" data-algo="hologram">全息相位波</button>
+        <button type="button" class="wui-chip" data-algo="crossed">双向交织波</button>
+        <button type="button" class="wui-chip" data-algo="halftone">驻波等高线</button>
+      </div>
+      <div class="wui-sliders"></div>
+      <div class="wui-dfoot">
+        <button type="button" class="wui-chip on wui-copy-btn">复制参数</button>
+        <button type="button" class="wui-chip wui-paste-btn">粘贴参数</button>
+        <button type="button" class="wui-chip wui-view-btn">重置视角</button>
+        <button type="button" class="wui-chip wui-reset-btn">重置默认</button>
+        <button type="button" class="wui-chip wui-export-btn">导出 PNG</button>
+      </div>
+      <div class="wui-paste-box">
+        <textarea class="wui-paste-ta" placeholder="粘贴复制的参数 JSON..."></textarea>
+        <button type="button" class="wui-chip on wui-paste-apply" style="align-self:flex-end;">应用 JSON</button>
+      </div>
+    </aside>
+  </div>
+  <script src="core.js"></script>
+  <script src="wave_sculpture.js"></script>
+  <script src="wave_3d_raymarch.js"></script>
+  <script src="wave_display_gl.js"></script>
+  <script src="wave_ui_controls.js"></script>
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const app = new window.WaveDisplayApp(document.getElementById('wave-ui-canvas'), document.getElementById('wave-ui-file'));
+      window.__waveControls = window.mountWaveDisplayControls(app, document.getElementById('wui-root'));
+    });
+  </script>
+</body>
+</html>

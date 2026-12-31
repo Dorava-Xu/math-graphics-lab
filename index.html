@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>数学图形实验 · Math Graphics Lab</title>
+  <style>
+    :root { color-scheme: dark; --bg: #0E131B; --card: rgba(18, 24, 34, 0.82); --card-b: rgba(255, 255, 255, 0.14); --ink: #F2EFE9; --sub: #A5B2C4; --chip-bg: rgba(255, 255, 255, 0.08); --chip-b: rgba(255, 255, 255, 0.18); --cta-bg: #F2EFE9; --cta-ink: #0E131B; }
+    html.is-paper { color-scheme: light; --bg: #EFEAE1; --card: rgba(250, 248, 243, 0.88); --card-b: rgba(24, 24, 27, 0.15); --ink: #141416; --sub: #57534E; --chip-bg: rgba(24, 24, 27, 0.05); --chip-b: rgba(24, 24, 27, 0.18); --cta-bg: #141416; --cta-ink: #FAF8F3; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; min-height: 100%; background: var(--bg); color: var(--ink); font-family: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif; }
+    #bg-wave { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 0; }
+    .shell { position: relative; z-index: 2; max-width: 1120px; margin: 0 auto; padding: 28px 20px 44px; display: flex; flex-direction: column; gap: 22px; }
+    .hero { background: var(--card); backdrop-filter: blur(12px); border: 1px solid var(--card-b); border-radius: 16px; padding: 22px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { display: flex; align-items: flex-start; gap: 14px; }
+    .mark { display: inline-flex; gap: 3px; padding-top: 6px; flex-shrink: 0; }
+    .sq { width: 9px; height: 9px; display: inline-block; }
+    .hero-title { margin: 0; font-size: clamp(22px, 3vw, 30px); font-weight: 600; letter-spacing: 0.04em; line-height: 1.25; }
+    .hero-sub { margin: 6px 0 0; font-size: 13px; color: var(--sub); line-height: 1.55; max-width: 640px; }
+    .hero-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .pill-btn { appearance: none; text-decoration: none; border: 1px solid var(--chip-b); background: var(--chip-bg); color: var(--ink); border-radius: 999px; padding: 6px 13px; font-size: 12px; font-weight: 600; cursor: pointer; transition: transform 0.16s ease, background 0.16s ease; }
+    .pill-btn:hover { transform: translateY(-1px); }
+    .pill-btn.solid { background: var(--cta-bg); color: var(--cta-ink); border-color: var(--cta-bg); }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } .shell { padding: 16px 14px 32px; } .hero { padding: 16px 16px; } }
+    .card { display: flex; flex-direction: column; text-decoration: none; color: inherit; background: var(--card); backdrop-filter: blur(12px); border: 1px solid var(--card-b); border-radius: 16px; overflow: hidden; transition: transform 0.2s ease, border-color 0.2s ease; }
+    .card:hover { transform: translateY(-3px); border-color: rgba(124, 232, 230, 0.55); }
+    html.is-paper .card:hover { border-color: rgba(20, 20, 22, 0.45); }
+    .thumb-wrap { position: relative; aspect-ratio: 760 / 460; background: #0E131B; overflow: hidden; border-bottom: 1px solid var(--card-b); }
+    .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.35s ease; }
+    .card:hover .thumb-wrap img { transform: scale(1.03); }
+    .idx-tag { position: absolute; top: 10px; left: 10px; font-family: ui-monospace, Consolas, monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; padding: 3px 9px; border-radius: 999px; background: rgba(14, 19, 27, 0.78); color: #F2EFE9; border: 1px solid rgba(255, 255, 255, 0.22); }
+    .body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 9px; flex: 1; }
+    .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .card-title { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: 0.02em; }
+    .card-en { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--sub); }
+    .card-desc { margin: 0; font-size: 13px; color: var(--sub); line-height: 1.55; flex: 1; }
+    .card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 5px; }
+    .tag { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--chip-bg); border: 1px solid var(--chip-b); color: var(--sub); }
+    .go { font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+    .archive { background: var(--card); backdrop-filter: blur(12px); border: 1px solid var(--card-b); border-radius: 14px; padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .arch-l { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .arch-thumb { width: 72px; height: 44px; border-radius: 6px; object-fit: cover; border: 1px solid var(--card-b); display: block; }
+    .arch-t { font-size: 13px; font-weight: 600; }
+    .arch-s { font-size: 12px; color: var(--sub); }
+    .foot-note { text-align: center; font-size: 11.5px; color: var(--sub); opacity: 0.85; }
+  </style>
+</head>
+<body>
+  <canvas id="bg-wave" aria-hidden="true"></canvas>
+  <main class="shell">
+    <header class="hero">
+      <div class="brand">
+        <span class="mark" aria-hidden="true">
+          <span class="sq" style="background:#0038FF"></span>
+          <span class="sq" style="background:#00C853"></span>
+          <span class="sq" style="background:#FF1E3C"></span>
+        </span>
+        <div>
+          <h1 class="hero-title">数学图形实验 · Math Graphics Lab</h1>
+          <p class="hero-sub">纯 WebGL / Canvas2D 连续波纹、3D 隐式曲面与数学生成艺术交互合集。点击背景空白处即可原地搅乱底波，任选下方展品全屏体验（纯视觉零音频）。</p>
+        </div>
+      </div>
+      <div class="hero-acts">
+        <button type="button" class="pill-btn solid" id="btn-theme">宣纸浅色</button>
+        <a class="pill-btn" href="wave_shooter.html">直接开玩波纹战机</a>
+        <a class="pill-btn" href="https://github.com/Dorava-Xu/math-graphics-lab" target="_blank" rel="noopener">GitHub 仓库 ↗</a>
+      </div>
+    </header>
+
+    <section class="grid" aria-label="核心数学图形展品">
+      <a class="card" href="wave_shooter.html">
+        <div class="thumb-wrap">
+          <img src="assets/thumb_shooter.jpg" alt="波纹战机 v16 实机画面" />
+          <span class="idx-tag">01 · GAME · v16</span>
+        </div>
+        <div class="body">
+          <div class="card-head"><h2 class="card-title">波纹战机</h2><span class="card-en">Wave Shooter</span></div>
+          <p class="card-desc">平静区保持有序连续流淌底波，击打与爆炸零叠加原地把附近波纹搅乱成多焦点湍流并平滑复原；同场一体连续波纹字 + 5 色取色器与 14 项实时参数。</p>
+          <div class="card-foot">
+            <div class="tags"><span class="tag">原地乱波扰乱</span><span class="tag">同场波纹字</span><span class="tag">5 色自定义</span></div>
+            <span class="go">进入体验 →</span>
+          </div>
+        </div>
+      </a>
+
+      <a class="card" href="wave_ui.html">
+        <div class="thumb-wrap">
+          <img src="assets/thumb_3d_display.jpg" alt="GPU 真 3D 波纹显示器 v12 实机画面" />
+          <span class="idx-tag">02 · 3D SDF · v12</span>
+        </div>
+        <div class="body">
+          <div class="card-head"><h2 class="card-title">GPU 真 3D 波纹显示器</h2><span class="card-en">3D Wave Display</span></div>
+          <p class="card-desc">双通道 WebGL 光线步进古典胸像、三叶结、鹦鹉螺与凹槽球，支持中键/右键 360° 惯性拖转、滚轮缩放，以及文字/本地照片之间的精确 SDF 液态变形过渡。</p>
+          <div class="card-foot">
+            <div class="tags"><span class="tag">真 3D 拖转</span><span class="tag">SDF 液态切景</span><span class="tag">传图波绘</span></div>
+            <span class="go">进入体验 →</span>
+          </div>
+        </div>
+      </a>
+
+      <a class="card" href="studio.html">
+        <div class="thumb-wrap">
+          <img src="assets/thumb_studio.jpg" alt="11 种数学结构与 6 种交互工坊预览" />
+          <span class="idx-tag">03 · 11×6 STUDIO</span>
+        </div>
+        <div class="body">
+          <div class="card-head"><h2 class="card-title">11 数学结构 × 6 交互总工坊</h2><span class="card-en">Math Art Studio</span></div>
+          <p class="card-desc">收录 Cube Wave、Bitcrusher、Molecules、Fourier 轮旋、Wave 干涉网、Quadtree、Lenses、Truchet、Hilbert、Voronoi、Slit-Scan，并可切换手绘/凝视/键盘/麦克风/姿态/滚轮 6 种交互。</p>
+          <div class="card-foot">
+            <div class="tags"><span class="tag">11 数学结构</span><span class="tag">真实麦克风</span><span class="tag">6 种交互</span></div>
+            <span class="go">进入体验 →</span>
+          </div>
+        </div>
+      </a>
+
+      <a class="card" href="wave_lab.html">
+        <div class="thumb-wrap">
+          <img src="assets/thumb_wave_lab.jpg" alt="Wave 波绘图像与雕塑全息工坊预览" />
+          <span class="idx-tag">04 · HOLOGRAM LAB</span>
+        </div>
+        <div class="body">
+          <div class="card-head"><h2 class="card-title">Wave 图像与雕塑全息工坊</h2><span class="card-en">Wave Sculpture Lab</span></div>
+          <p class="card-desc">直接拖拽任意本地照片或文字进入画布，通过相位全息、驻波雕版、轮廓共振三种波场算法实时重绘，支持常亮雕版与画线波前显影。</p>
+          <div class="card-foot">
+            <div class="tags"><span class="tag">拖拽图片</span><span class="tag">3 套波场算法</span><span class="tag">PNG 导出</span></div>
+            <span class="go">进入体验 →</span>
+          </div>
+        </div>
+      </a>
+    </section>
+
+    <section class="archive" aria-label="归档试验">
+      <div class="arch-l">
+        <img class="arch-thumb" src="assets/thumb_bit1.jpg" alt="01-BIT 像素波纹试验预览" />
+        <div>
+          <div class="arch-t">归档试验 05 · 01-BIT 像素波纹界面</div>
+          <div class="arch-s">1-Bit 相位抖动按钮与波前切景探索（早期风格试验留档）</div>
+        </div>
+      </div>
+      <a class="pill-btn" href="bit1_studio.html">查看归档 →</a>
+    </section>
+
+    <footer class="foot-note">Math Graphics Lab · Pure Client-Side WebGL &amp; Canvas2D · Zero External Dependencies · Zero Audio</footer>
+  </main>
+
+  <script src="gallery_bg.js"></script>
+  <script>
+    const bg = window.initGalleryWaveBg(document.getElementById('bg-wave'));
+    const btn = document.getElementById('btn-theme');
+    let isPaper = false;
+    btn.addEventListener('click', () => {
+      isPaper = !isPaper;
+      document.documentElement.classList.toggle('is-paper', isPaper);
+      bg.setTheme(isPaper);
+      btn.textContent = isPaper ? '冷月暗夜' : '宣纸浅色';
+    });
+  </script>
+</body>
+</html>
