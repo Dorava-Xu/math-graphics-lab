@@ -3,44 +3,57 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>静默波纹 · Silent Wave 声呐潜行</title>
+  <title>静默波纹 · 三维回声潜行 — 2D 声呐 × 3D 浮雕升维 × 时间回声</title>
   <style>
     :root { color-scheme: light; }
     *, *::before, *::after { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden; background: #0A1018; color: #111111; font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
-    .wui-root { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+    .wui-root { position: relative; width: 100vw; height: 100vh; overflow: hidden; background: #0A1018; }
     .wui-screen { position: absolute; inset: 0; width: 100%; height: 100%; background: #0A1018; }
-    #silent-wave-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    #silent-wave-canvas, #silent-wave-overlay { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #silent-wave-canvas { touch-action: none; }
+    #silent-wave-overlay { pointer-events: none; }
+    .wui-top { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: center; z-index: 15; background: rgba(12, 18, 28, 0.80); backdrop-filter: blur(8px); padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.15); }
+    .wui-root.is-light-pal .wui-top { background: rgba(244, 240, 232, 0.92); border-color: rgba(24, 24, 27, 0.18); }
+    .wui-dim-btn, .wui-sec-btn { appearance: none; border: 1px solid transparent; background: transparent; color: #D4DCE6; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .wui-dim-btn { font-weight: 700; }
+    .wui-dim-btn:hover, .wui-sec-btn:hover { background: rgba(255, 255, 255, 0.10); color: #FFFFFF; }
+    .wui-dim-btn[data-dim="2d"].on { background: #76EFEA; color: #0A1018; }
+    .wui-dim-btn[data-dim="3d"].on { background: #8AF5C8; color: #0A1018; }
+    .wui-dim-btn[data-dim="echo"].on { background: #F6C868; color: #0A1018; }
+    .wui-sec-btn.on { background: #F2EFE9; color: #111111; }
+    .wui-root.is-light-pal .wui-dim-btn, .wui-root.is-light-pal .wui-sec-btn { color: #3F3F46; }
+    .wui-root.is-light-pal .wui-dim-btn.on { background: #1458A8; color: #FFFFFF; }
+    .wui-root.is-light-pal .wui-dim-btn[data-dim="echo"].on { background: #B57816; color: #FFFFFF; }
+    .wui-root.is-light-pal .wui-sec-btn.on { background: #141416; color: #FAF8F3; }
+    .wui-sep { width: 4px; height: 4px; border-radius: 50%; background: rgba(255, 255, 255, 0.28); margin: 0 3px; flex-shrink: 0; }
+    .wui-root.is-light-pal .wui-sep { background: rgba(20, 20, 22, 0.28); }
     .wui-bar { position: absolute; left: 14px; right: 14px; bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; pointer-events: none; z-index: 15; }
-    .wui-bar-l { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; pointer-events: auto; background: rgba(12, 18, 28, 0.74); backdrop-filter: blur(8px); padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14); }
-    .wui-root.is-light-pal .wui-bar-l { background: rgba(244, 240, 232, 0.88); border-color: rgba(24, 24, 27, 0.18); }
+    .wui-bar-l { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; pointer-events: auto; background: rgba(12, 18, 28, 0.80); backdrop-filter: blur(8px); padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.15); }
+    .wui-root.is-light-pal .wui-bar-l { background: rgba(244, 240, 232, 0.92); border-color: rgba(24, 24, 27, 0.18); }
     .wui-toggle-btn { appearance: none; text-decoration: none; border: 1px solid rgba(255, 255, 255, 0.20); background: rgba(255, 255, 255, 0.08); color: #EAE6DC; border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 600; cursor: pointer; }
-    .wui-toggle-btn.on { background: #E9E4D9; color: #111111; border-color: #E9E4D9; }
+    .wui-toggle-btn.on { background: #F2EFE9; color: #111111; border-color: #F2EFE9; }
     .wui-root.is-light-pal .wui-toggle-btn { border-color: #C8C1B6; background: #FFFFFF; color: #111111; }
     .wui-root.is-light-pal .wui-toggle-btn.on { background: #111111; color: #FAF8F3; border-color: #111111; }
-    .wui-hint { font-size: 10.5px; color: #9FB0C6; padding: 0 4px; }
+    .wui-hint { font-size: 10.5px; color: #A6B8CC; padding: 0 4px; max-width: 540px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .wui-root.is-light-pal .wui-hint { color: #57534E; }
     .wui-fps { font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; color: #B8C4D4; padding: 0 4px; }
     .wui-root.is-light-pal .wui-fps { color: #57534E; }
     .wui-mark { display: inline-flex; gap: 2px; align-items: center; pointer-events: auto; padding: 4px 6px; border-radius: 6px; background: rgba(12, 18, 28, 0.55); flex-shrink: 0; }
     .wui-root.is-light-pal .wui-mark { background: rgba(244, 240, 232, 0.80); }
     .wui-sq { width: 8px; height: 8px; display: inline-block; }
-    .wui-drawer { position: absolute; left: 16px; bottom: 52px; width: min(376px, calc(100vw - 32px)); max-height: calc(100vh - 76px); overflow-y: auto; background: rgba(250, 248, 243, 0.96); border: 1px solid #C8C1B6; border-radius: 12px; padding: 12px 14px; box-shadow: 0 12px 32px rgba(17, 17, 19, 0.28); display: none; flex-direction: column; gap: 8px; z-index: 25; color: #111111; }
+    .wui-drawer { position: absolute; left: 16px; bottom: 52px; width: min(364px, calc(100vw - 32px)); max-height: calc(100vh - 110px); overflow-y: auto; background: rgba(250, 248, 243, 0.96); border: 1px solid #C8C1B6; border-radius: 12px; padding: 12px 14px; box-shadow: 0 12px 32px rgba(17, 17, 19, 0.28); display: none; flex-direction: column; gap: 8px; z-index: 25; color: #111111; }
     .wui-drawer.open { display: flex; }
     .wui-dhead { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; color: #111111; }
-    .wui-sec-lbl { font-size: 10.5px; font-weight: 700; color: #57534E; letter-spacing: 0.04em; margin-top: 2px; }
     .wui-algos { display: flex; flex-wrap: wrap; gap: 5px; }
-    .wui-chip { appearance: none; border: 1px solid #C8C1B6; background: #FFFFFF; color: #111111; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 600; cursor: pointer; }
-    .wui-chip.on { background: #111111; color: #FFFFFF; border-color: #111111; }
-    .wui-colors { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-    .wui-citem { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10.5px; color: #44403C; font-weight: 600; cursor: pointer; }
-    .wui-citem input[type="color"] { width: 100%; height: 24px; border: 1px solid #C8C1B6; border-radius: 6px; padding: 1px; background: #FFFFFF; cursor: pointer; }
     .wui-sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
     .wui-srow { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: #111111; }
     .wui-shead { display: flex; justify-content: space-between; font-family: ui-monospace, Consolas, "PingFang SC", sans-serif; }
     .wui-sval { color: #57534E; font-weight: 600; }
     .wui-srow input[type="range"] { width: 100%; margin: 0; accent-color: #111111; cursor: pointer; }
     .wui-dfoot { display: flex; flex-wrap: wrap; gap: 5px; padding-top: 6px; border-top: 1px solid #E2DCD2; }
+    .wui-chip { appearance: none; border: 1px solid #C8C1B6; background: #FFFFFF; color: #111111; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .wui-chip.on { background: #111111; color: #FFFFFF; border-color: #111111; }
     .wui-paste-box { display: none; flex-direction: column; gap: 5px; padding-top: 4px; }
     .wui-paste-box.open { display: flex; }
     .wui-paste-ta { width: 100%; min-height: 54px; border: 1px solid #C8C1B6; border-radius: 8px; padding: 6px 8px; font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; background: #FFFFFF; color: #111111; caret-color: #111111; -webkit-text-fill-color: #111111; }
@@ -48,15 +61,29 @@
 </head>
 <body>
   <div class="wui-root" id="wui-root">
-    <div class="wui-screen"><canvas id="silent-wave-canvas"></canvas></div>
+    <div class="wui-screen">
+      <canvas id="silent-wave-canvas"></canvas>
+      <canvas id="silent-wave-overlay"></canvas>
+    </div>
+    <nav class="wui-top" aria-label="三维维度与关卡切换">
+      <button type="button" class="wui-dim-btn on" data-dim="2d">1 · 2D 声呐平面</button>
+      <button type="button" class="wui-dim-btn" data-dim="3d">2 · 3D 浮雕升维</button>
+      <button type="button" class="wui-dim-btn" data-dim="echo">3 · 时间回声切片</button>
+      <span class="wui-sep" aria-hidden="true"></span>
+      <button type="button" class="wui-sec-btn on" data-sec="0">S1 · 初识回声</button>
+      <button type="button" class="wui-sec-btn" data-sec="1">S2 · 立体穿桥</button>
+      <button type="button" class="wui-sec-btn" data-sec="2">S3 · 驻波调虎</button>
+      <button type="button" class="wui-sec-btn" data-sec="3">S4 · 三维共振</button>
+    </nav>
     <div class="wui-bar">
       <div class="wui-bar-l">
         <a href="index.html" class="wui-toggle-btn">← 展厅</a>
-        <button type="button" class="wui-toggle-btn">参数 (P)</button>
-        <button type="button" class="wui-toggle-btn wui-pal-btn">配色: 深海冷月</button>
-        <button type="button" class="wui-toggle-btn wui-ping-btn">声呐 (Space)</button>
-        <button type="button" class="wui-toggle-btn wui-restart-btn">重潜 (R)</button>
-        <span class="wui-hint">WASD 潜行 · 左键声呐 · 右键/E 扰波石 · Shift 急冲</span>
+        <button type="button" class="wui-toggle-btn" data-act="drawer">参数 (P)</button>
+        <button type="button" class="wui-toggle-btn wui-pal-btn">风格: 深海冷月</button>
+        <button type="button" class="wui-toggle-btn wui-phantom-btn">驻波替身 (F)</button>
+        <button type="button" class="wui-toggle-btn wui-restart-btn">重置 (R)</button>
+        <button type="button" class="wui-toggle-btn wui-png-btn">PNG</button>
+        <span class="wui-hint">WASD 潜行 · 1/2/3 切换维度 · 左键声呐 · 右键/F 驻波替身</span>
         <span class="wui-fps">60 FPS</span>
       </div>
       <span class="wui-mark" aria-hidden="true">
@@ -65,26 +92,14 @@
         <span class="wui-sq" style="background:#FF1E3C"></span>
       </span>
     </div>
-    <aside class="wui-drawer" aria-label="静默波纹声呐与潜行参数">
-      <div class="wui-dhead"><span>静默波纹 · 声呐与色彩参数</span><button type="button" class="wui-chip wui-close-btn">收起</button></div>
-      <div class="wui-sec-lbl">快速配色与显示开关</div>
+    <aside class="wui-drawer" aria-label="静默波纹三维参数">
+      <div class="wui-dhead"><span>静默波纹 · 三维回声参数</span><button type="button" class="wui-chip wui-close-btn">收起</button></div>
       <div class="wui-algos">
         <button type="button" class="wui-chip on" data-pal="abyssSonar">深海冷月</button>
+        <button type="button" class="wui-chip" data-pal="v4Obsidian">宽波暗夜</button>
+        <button type="button" class="wui-chip" data-pal="paperInk">宣纸版画</button>
         <button type="button" class="wui-chip" data-pal="jadeDepth">青瓷深渊</button>
-        <button type="button" class="wui-chip" data-pal="paperInk">宣纸拓印</button>
-        <button type="button" class="wui-chip" data-pal="monoEcho">极简声波</button>
-        <button type="button" class="wui-chip wui-light-btn">浅色纸感: 关</button>
-        <button type="button" class="wui-chip on wui-hud-btn">波纹 HUD: 显示</button>
       </div>
-      <div class="wui-sec-lbl">自定义 5 色</div>
-      <div class="wui-colors">
-        <label class="wui-citem"><input type="color" data-col="bgHex" value="#0A1018" /><span>背景</span></label>
-        <label class="wui-citem"><input type="color" data-col="oceanHex" value="#4E6D96" /><span>底波</span></label>
-        <label class="wui-citem"><input type="color" data-col="playerHex" value="#76EFEA" /><span>声呐</span></label>
-        <label class="wui-citem"><input type="color" data-col="enemyHex" value="#F27A66" /><span>猎手</span></label>
-        <label class="wui-citem"><input type="color" data-col="accentHex" value="#F6C868" /><span>乱波</span></label>
-      </div>
-      <div class="wui-sec-lbl">声呐回波 · 乱波扰乱 · 基底波纹</div>
       <div class="wui-sliders"></div>
       <div class="wui-dfoot">
         <button type="button" class="wui-chip on wui-copy-btn">复制参数</button>
@@ -103,7 +118,7 @@
   <script src="silent_wave_controls.js"></script>
   <script>
     window.addEventListener('DOMContentLoaded', () => {
-      const app = new window.SilentWaveApp(document.getElementById('silent-wave-canvas'));
+      const app = new window.SilentWaveApp(document.getElementById('silent-wave-canvas'), document.getElementById('silent-wave-overlay'));
       window.__silentControls = window.mountSilentWaveControls(app, document.getElementById('wui-root'));
     });
   </script>

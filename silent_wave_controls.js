@@ -1,20 +1,16 @@
-// M:PY Silent Wave ('静默波纹') — 5-Color Picker, Sonar/Stealth/Turbulence Drawer & Fullscreen Controller
+// M:PY Silent Wave 3D ('静默波纹 · 三维回声潜行') — Dimension Switcher, Sector Bar & Parameter Controller
 const SILENT_SLIDERS = [
-  { key: 'sonarRange',   label: '声呐探测距', min: 0.60, max: 1.60, step: 0.05, fmt: v => `${v.toFixed(2)}×` },
-  { key: 'revealDur',    label: '回波留存秒', min: 1.20, max: 5.50, step: 0.10, fmt: v => `${v.toFixed(1)}s` },
-  { key: 'disruptAmp',   label: '乱波扰乱强', min: 0.00, max: 2.20, step: 0.05, fmt: v => v.toFixed(2) },
-  { key: 'disruptChaos', label: '乱波碎裂度', min: 0.30, max: 2.20, step: 0.05, fmt: v => v.toFixed(2) },
-  { key: 'waveK',        label: '波纹密度 k', min: 0.22, max: 0.72, step: 0.01, fmt: v => v.toFixed(2) },
-  { key: 'waveAngle',    label: '底波流向 θ', min: -90,  max: 90,   step: 1,    fmt: v => `${Math.round(v)}°` },
-  { key: 'lineWidth',    label: '基础线宽',   min: 0.45, max: 2.00, step: 0.05, fmt: v => `${v.toFixed(2)}px` },
-  { key: 'bgLum',        label: '底波明暗',   min: 0.06, max: 0.75, step: 0.01, fmt: v => v.toFixed(2) },
-  { key: 'contrast',     label: '画面对比度', min: 0.65, max: 1.75, step: 0.02, fmt: v => v.toFixed(2) },
-  { key: 'brightness',   label: '波纹亮度',   min: 0.55, max: 1.60, step: 0.02, fmt: v => v.toFixed(2) },
-  { key: 'flowSpeed',    label: '波纹流速',   min: 0.00, max: 2.40, step: 0.05, fmt: v => v.toFixed(2) },
-  { key: 'rgbLag',       label: 'RGB 色散',   min: 0.00, max: 3.20, step: 0.05, fmt: v => v.toFixed(2) }
+  { key: 'spacingPx',  label: '波纹间距',   min: 16,   max: 46,   step: 1,    fmt: v => `${Math.round(v)}px` },
+  { key: 'sonarRange', label: '声呐范围',   min: 0.65, max: 1.55, step: 0.05, fmt: v => `${v.toFixed(2)}×` },
+  { key: 'revealDur',  label: '回波记忆',   min: 2.0,  max: 7.0,  step: 0.2,  fmt: v => `${v.toFixed(1)}s` },
+  { key: 'lineWidth',  label: '基础线宽',   min: 0.60, max: 2.00, step: 0.05, fmt: v => `${v.toFixed(2)}px` },
+  { key: 'bgLum',      label: '底波明暗',   min: 0.10, max: 0.65, step: 0.02, fmt: v => v.toFixed(2) },
+  { key: 'rgbLag',     label: 'RGB 色散',   min: 0.00, max: 2.40, step: 0.05, fmt: v => v.toFixed(2) },
+  { key: 'flowSpeed',  label: '波纹流速',   min: 0.00, max: 2.00, step: 0.05, fmt: v => v.toFixed(2) },
+  { key: 'contrast',   label: '画面对比度', min: 0.75, max: 1.55, step: 0.02, fmt: v => v.toFixed(2) }
 ];
 const SILENT_COLOR_KEYS = ['bgHex', 'oceanHex', 'playerHex', 'enemyHex', 'accentHex'];
-const SILENT_PAL_ORDER = ['abyssSonar', 'jadeDepth', 'paperInk', 'monoEcho'];
+const SILENT_PAL_ORDER = ['abyssSonar', 'v4Obsidian', 'paperInk', 'jadeDepth'];
 
 function copySilentText(txt, btn, okLabel) {
   const prev = btn.textContent;
@@ -35,66 +31,63 @@ function applySilentPal(app, palKey) {
 function mountSilentWaveControls(app, root) {
   const screenEl = root.querySelector('.wui-screen');
   const drawer = root.querySelector('.wui-drawer');
-  const toggleBtn = root.querySelector('.wui-toggle-btn');
+  const toggleBtn = root.querySelector('.wui-toggle-btn[data-act="drawer"]');
   const closeBtn = root.querySelector('.wui-close-btn');
   const palCycleBtn = root.querySelector('.wui-pal-btn');
+  const phantomBtn = root.querySelector('.wui-phantom-btn');
+  const resetLvlBtn = root.querySelector('.wui-restart-btn');
   const fullBtn = root.querySelector('.wui-full-btn');
-  const pingBtn = root.querySelector('.wui-ping-btn');
-  const restartBtn = root.querySelector('.wui-restart-btn');
-  const lightBtn = root.querySelector('.wui-light-btn');
-  const hudBtn = root.querySelector('.wui-hud-btn');
+  const pngBtn = root.querySelector('.wui-png-btn');
+  const hintEl = root.querySelector('.wui-hint') || document.querySelector('.wui-hint');
   const fpsEl = root.querySelector('.wui-fps');
   const sliderBox = root.querySelector('.wui-sliders');
+  const dimBtns = [...root.querySelectorAll('[data-dim]')];
+  const secBtns = [...root.querySelectorAll('[data-sec]')];
   const palBtns = [...root.querySelectorAll('[data-pal]')];
-  const colorInputs = {};
-  SILENT_COLOR_KEYS.forEach(k => { const el = root.querySelector(`[data-col="${k}"]`); if (el) colorInputs[k] = el; });
   const inputs = {};
 
-  const setOpen = (open) => { drawer.classList.toggle('open', open); toggleBtn.classList.toggle('on', open); };
+  const setOpen = (open) => { drawer.classList.toggle('open', open); if (toggleBtn) toggleBtn.classList.toggle('on', open); };
   const setFull = (full) => {
     root.classList.toggle('is-fullscreen', full);
     document.body.classList.toggle('wui-body-full', full);
     if (fullBtn) { fullBtn.classList.toggle('on', full); fullBtn.textContent = full ? '✕ 退出满屏' : '⛶ 满屏查看'; }
     requestAnimationFrame(() => { app.resize(); app.render(); });
   };
-  toggleBtn.addEventListener('click', () => setOpen(!drawer.classList.contains('open')));
+
+  if (toggleBtn) toggleBtn.addEventListener('click', () => setOpen(!drawer.classList.contains('open')));
   if (closeBtn) closeBtn.addEventListener('click', () => setOpen(false));
   if (fullBtn) fullBtn.addEventListener('click', () => setFull(!root.classList.contains('is-fullscreen')));
-  if (pingBtn) pingBtn.addEventListener('click', () => {
-    if (app.state !== 'play') app.startGame(1);
-    else if (app.player.pingCd <= 0) { app.player.pingCd = 0.55; app.emitPing(app.player.x, app.player.y, 0.72 * app.params.sonarRange, true); }
-  });
-  if (restartBtn) restartBtn.addEventListener('click', () => app.startGame(app.state === 'clear' ? app.sector + 1 : 1));
+  if (pngBtn) pngBtn.addEventListener('click', () => app.exportPNG());
+  if (phantomBtn) phantomBtn.addEventListener('click', () => { app.deployPhantom(); syncUI(); });
+  if (resetLvlBtn) resetLvlBtn.addEventListener('click', () => { app.loadSector(app.sectorIdx); syncUI(); });
 
   const syncUI = () => {
+    dimBtns.forEach(b => b.classList.toggle('on', b.dataset.dim === app.dim));
+    secBtns.forEach((b, i) => b.classList.toggle('on', i === app.sectorIdx));
     palBtns.forEach(b => b.classList.toggle('on', b.dataset.pal === app.params.palette));
     const pObj = window.SILENT_PALETTES?.[app.params.palette];
-    if (palCycleBtn) palCycleBtn.textContent = `配色: ${pObj ? pObj.name : '自定义'}`;
+    if (palCycleBtn) palCycleBtn.textContent = `风格: ${pObj ? pObj.name : '自定义'}`;
     root.classList.toggle('is-light-pal', !!app.params.lightMode);
     if (screenEl) screenEl.style.background = app.params.bgHex;
-    if (lightBtn) { lightBtn.classList.toggle('on', !!app.params.lightMode); lightBtn.textContent = app.params.lightMode ? '浅色纸感: 开' : '浅色纸感: 关'; }
-    if (hudBtn) { hudBtn.classList.toggle('on', !!app.params.showHud); hudBtn.textContent = app.params.showHud ? '波纹 HUD: 显示' : '波纹 HUD: 隐藏'; }
-    SILENT_COLOR_KEYS.forEach(k => { if (colorInputs[k]) colorInputs[k].value = app.params[k]; });
+    const sec = window.SILENT_SECTORS?.[app.sectorIdx];
+    if (hintEl && sec) hintEl.textContent = sec.hint;
     SILENT_SLIDERS.forEach(s => { const ref = inputs[s.key]; if (!ref) return; ref.inp.value = app.params[s.key]; ref.val.textContent = s.fmt(app.params[s.key]); });
   };
 
+  dimBtns.forEach(b => b.addEventListener('click', () => { app.setDim(b.dataset.dim); syncUI(); }));
+  secBtns.forEach(b => b.addEventListener('click', () => { app.loadSector(Number(b.dataset.sec)); syncUI(); }));
+  palBtns.forEach(b => b.addEventListener('click', () => { applySilentPal(app, b.dataset.pal); syncUI(); app.render(); }));
   if (palCycleBtn) palCycleBtn.addEventListener('click', () => {
     const idx = SILENT_PAL_ORDER.indexOf(app.params.palette);
     applySilentPal(app, SILENT_PAL_ORDER[(idx + 1) % SILENT_PAL_ORDER.length]);
     syncUI(); app.render();
   });
-  palBtns.forEach(b => b.addEventListener('click', () => { applySilentPal(app, b.dataset.pal); syncUI(); app.render(); }));
-  if (lightBtn) lightBtn.addEventListener('click', () => { app.params.lightMode = !app.params.lightMode; app.params.palette = 'custom'; syncUI(); app.render(); });
-  if (hudBtn) hudBtn.addEventListener('click', () => { app.params.showHud = !app.params.showHud; syncUI(); app.render(); });
-  SILENT_COLOR_KEYS.forEach(k => {
-    if (!colorInputs[k]) return;
-    colorInputs[k].addEventListener('input', () => { app.params[k] = colorInputs[k].value.toUpperCase(); app.params.palette = 'custom'; syncUI(); app.render(); });
-  });
 
   window.addEventListener('keydown', (e) => {
     const tg = (e.target && e.target.tagName) || '';
     if (tg === 'INPUT' || tg === 'TEXTAREA') return;
-    if (e.key.toLowerCase() === 'p') setOpen(!drawer.classList.contains('open'));
+    const k = e.key.toLowerCase();
+    if (k === 'p') setOpen(!drawer.classList.contains('open'));
     else if (e.key === 'Escape' && root.classList.contains('is-fullscreen')) setFull(false);
   });
 
@@ -109,7 +102,7 @@ function mountSilentWaveControls(app, root) {
 
   const copyBtn = root.querySelector('.wui-copy-btn');
   if (copyBtn) copyBtn.addEventListener('click', () => {
-    const payload = JSON.stringify({ game: 'silent_wave', version: 'v1', ...app.params }, null, 2);
+    const payload = JSON.stringify({ game: 'silent_wave_3d', dim: app.dim, sector: app.sectorIdx + 1, ...app.params }, null, 2);
     window.__lastCopiedParams = payload; copySilentText(payload, copyBtn, '✓ 已复制');
   });
   const pasteToggle = root.querySelector('.wui-paste-btn'), pasteBox = root.querySelector('.wui-paste-box');
@@ -119,6 +112,7 @@ function mountSilentWaveControls(app, root) {
     try {
       const obj = JSON.parse(pasteTa.value.trim());
       if (obj.palette && window.SILENT_PALETTES?.[obj.palette]) applySilentPal(app, obj.palette);
+      if (obj.dim === '2d' || obj.dim === '3d' || obj.dim === 'echo') app.setDim(obj.dim);
       for (const k of Object.keys(window.SILENT_DEFAULTS)) {
         if (!(k in obj)) continue;
         const defT = typeof window.SILENT_DEFAULTS[k];
@@ -135,7 +129,11 @@ function mountSilentWaveControls(app, root) {
   if (expBtn) expBtn.addEventListener('click', () => app.exportPNG());
 
   const origCb = app.onStateChange;
-  app.onStateChange = (kind, val) => { origCb(kind, val); if (kind === 'fps' && fpsEl) fpsEl.textContent = `${val} FPS`; };
+  app.onStateChange = (kind, val) => {
+    origCb(kind, val);
+    if (kind === 'fps' && fpsEl) fpsEl.textContent = `${val} FPS`;
+    if (kind === 'dim' || kind === 'sector') syncUI();
+  };
   syncUI();
   return { setOpen, setFull, syncUI };
 }

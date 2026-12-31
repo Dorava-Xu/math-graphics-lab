@@ -1,34 +1,93 @@
-// M:PY Silent Wave ('静默波纹') — Single-Field Continuous Wave Sonar Stealth Game
-// Core Mechanics Born Directly from Wave Physics:
-//   - Hidden in Calm Waves: Obstacles, Beacons & Patrolling Hunters fade silently into orderly flowing base waves.
-//   - Sonar Pulse (Left-Click / Space): Expanding wave-front sweeps outward with real 2D ray-cast shadows, revealing hidden geometry & echoing back!
-//   - Directional Wave Stealth: Gliding slowly or parallel to waveAngle stays silent; sprinting (Shift) or cutting across waves tears a bright turbulent wake!
-//   - Decoy Pebble (Right-Click / E): Toss a resonant pebble to scramble waves at a remote spot and lure Hunters away!
-//   - Zero-Overlay Localized Turbulent Scrambling (1A) + Unified Same-Field Continuous Wave Typography (2A) + Zero Audio!
+// M:PY Silent Wave 3D ('静默波纹 · 三维回声潜行') — 2D Sonar <-> 3D Elevation <-> Time-Echo Slice + Standing-Wave Phantom
+// Dimensions:
+//   1. '2d'   (2D 声呐平面)   — Crisp top-down continuous wave stealth, wide sonar scanning, quiet normal glide.
+//   2. '3d'   (3D 浮雕升维)   — Real 3D perspective camera tilt + analytical ray-box terraced wave relief!
+//                               Climb over Low Ridges (teal), slip UNDER Floating Arches (gold), hide in 3D shadow valleys!
+//   3. 'echo' (时间回声切片)  — Time slows to 14%, revealing 3.5s Minkowski spacetime ghost ribbons + future patrol vectors!
+//                               Press F / Right-Click to deploy a Standing-Wave Phantom replaying your past 2.5s path!
 
 const SILENT_PALETTES = {
-  abyssSonar: { name: '深海冷月', light: false, bgHex: '#0A1018', oceanHex: '#4E6D96', playerHex: '#76EFEA', enemyHex: '#F27A66', accentHex: '#F6C868' },
-  jadeDepth:  { name: '青瓷深渊', light: false, bgHex: '#0B1514', oceanHex: '#4B7E74', playerHex: '#8AF5C8', enemyHex: '#EF8965', accentHex: '#F0D97B' },
-  paperInk:   { name: '宣纸拓印', light: true,  bgHex: '#EFEAE1', oceanHex: '#A39A8C', playerHex: '#184F8A', enemyHex: '#C23B2B', accentHex: '#B57816' },
-  monoEcho:   { name: '极简声波', light: false, bgHex: '#111215', oceanHex: '#8E8B85', playerHex: '#F3F0EA', enemyHex: '#D8D3C9', accentHex: '#FAF7F0' }
+  abyssSonar: { name: '深海冷月', light: false, bgHex: '#0A1018', oceanHex: '#6E9AC8', playerHex: '#76EFEA', enemyHex: '#F27A66', accentHex: '#F6C868' },
+  v4Obsidian: { name: '宽波暗夜', light: false, bgHex: '#0F0F11', oceanHex: '#D2CEC6', playerHex: '#72F4EE', enemyHex: '#FF4D6A', accentHex: '#F6CA64' },
+  paperInk:   { name: '宣纸版画', light: true,  bgHex: '#EFEAE1', oceanHex: '#7E766B', playerHex: '#1458A8', enemyHex: '#C23B2B', accentHex: '#B57816' },
+  jadeDepth:  { name: '青瓷深渊', light: false, bgHex: '#0B1514', oceanHex: '#60A094', playerHex: '#8AF5C8', enemyHex: '#EF8965', accentHex: '#F0D97B' }
 };
 
 const SILENT_DEFAULTS = {
-  palette: 'abyssSonar', lightMode: false, showHud: true,
-  bgHex: '#0A1018', oceanHex: '#4E6D96', playerHex: '#76EFEA', enemyHex: '#F27A66', accentHex: '#F6C868',
-  sonarRange: 1.00,     // sonar sweep reach multiplier (0.6..1.6)
-  revealDur: 2.80,      // echo memory duration sec (1.2..5.5)
-  disruptAmp: 1.30,     // localized turbulent scramble intensity (0..2.2)
-  disruptChaos: 1.15,   // multi-focal tangling chaos inside wakes/decoys (0.3..2.2)
-  waveK: 0.42,          // calm base wave contour density rad/px (0.22..0.72)
-  waveAngle: -20,       // base wave flow angle deg (-90..90) — glide parallel to stay stealthy!
-  lineWidth: 1.00,      // uniform exact analytical contour width px
-  bgLum: 0.22,          // calm ocean wave visibility
-  contrast: 1.08,       // global contrast gamma
-  brightness: 1.06,     // global wave brightness gain
-  flowSpeed: 0.78,      // calm wave drift speed rad/s
-  rgbLag: 0.30          // delicate optical RGB prism dispersion on turbulence
+  palette: 'abyssSonar', lightMode: false,
+  bgHex: '#0A1018', oceanHex: '#6E9AC8', playerHex: '#76EFEA', enemyHex: '#F27A66', accentHex: '#F6C868',
+  spacingPx: 26,      // breathable medium-wide wave spacing (16..46 px)
+  waveAngle: 0,       // horizontal base wave flow (0 deg) so left-to-right glide stays naturally calm!
+  sonarRange: 1.05,   // sonar reach multiplier
+  revealDur: 4.00,    // generous echo reveal memory seconds
+  lineWidth: 1.10,    // razor-sharp analytical contour stroke px
+  bgLum: 0.42,        // crisp ambient base wave visibility
+  rgbLag: 0.65,       // electric RGB prism dispersion on turbulence & 3D edges
+  flowSpeed: 0.72,    // gentle calm wave drift
+  contrast: 1.08
 };
+
+// 4 Handcrafted Multi-Dimensional Stealth Sectors (World: W=1.60, H=1.00, Architectural Telephoto Z=0..0.40)
+// Box kinds: 0='pillar' (z=0..0.34), 1='ridge' (climbable low hill z=0..0.14), 2='arch' (floating bridge z=0.17..0.28, slip underneath!)
+const SILENT_SECTORS = [
+  { name: 'S1 · 初识回声',
+    hint: '柔和教学关：WASD 静步不惊怪 · 按 2/Q 切「3D浮雕」翻青色矮脊或钻金色悬桥 · 按 3/E 切「回声维」看轨迹并按 F/右键放替身！',
+    spawn: { x: 0.14, y: 0.50 }, gate: { x: 1.46, y: 0.50, z: 0.0 },
+    boxes: [
+      { x: 0.52, y: 0.50, w: 0.16, h: 0.42, zMin: 0.00, zMax: 0.14, kind: 1 }, // Low Ridge: walk around in 2D OR climb straight over in 3D!
+      { x: 0.96, y: 0.34, w: 0.28, h: 0.18, zMin: 0.17, zMax: 0.28, kind: 2 }, // Floating Arch: slip cleanly underneath!
+      { x: 1.04, y: 0.75, w: 0.14, h: 0.22, zMin: 0.00, zMax: 0.34, kind: 0 }  // Solid Pillar cover
+    ],
+    cores: [{ x: 0.52, y: 0.50, z: 0.16 }, { x: 0.96, y: 0.34, z: 0.03 }],
+    hunters: [
+      { wp: [[1.22, 0.22], [1.22, 0.78]], z: 0.03, speed: 0.105, air: false }
+    ] },
+  { name: 'S2 · 立体穿桥',
+    hint: '切到「3D 浮雕升维 (2/Q)」看清悬桥缝隙：从金色高桥下方钻过躲避桥顶空中巡逻机，再翻青色矮脊取高台星核！',
+    spawn: { x: 0.12, y: 0.50 }, gate: { x: 1.48, y: 0.50, z: 0.0 },
+    boxes: [
+      { x: 0.48, y: 0.50, w: 0.22, h: 0.56, zMin: 0.17, zMax: 0.28, kind: 2 }, // Wide central overpass Arch!
+      { x: 0.88, y: 0.26, w: 0.20, h: 0.22, zMin: 0.00, zMax: 0.14, kind: 1 }, // North Low Ridge
+      { x: 0.88, y: 0.74, w: 0.20, h: 0.22, zMin: 0.00, zMax: 0.14, kind: 1 }, // South Low Ridge
+      { x: 1.18, y: 0.50, w: 0.12, h: 0.30, zMin: 0.00, zMax: 0.34, kind: 0 }  // East Monolith
+    ],
+    cores: [{ x: 0.48, y: 0.50, z: 0.03 }, { x: 0.88, y: 0.26, z: 0.16 }, { x: 0.88, y: 0.74, z: 0.16 }],
+    hunters: [
+      { wp: [[0.48, 0.20], [0.48, 0.80]], z: 0.32, speed: 0.13, air: true },
+      { wp: [[1.06, 0.20], [1.06, 0.80]], z: 0.03, speed: 0.125, air: false }
+    ] },
+  { name: 'S3 · 驻波调虎',
+    hint: '双猎手守门：按 3/E 进「时间回声维」放慢时间看过去 3.5 秒轨迹，按 F 或右键留下「驻波替身」引开猎手！',
+    spawn: { x: 0.12, y: 0.50 }, gate: { x: 1.48, y: 0.50, z: 0.0 },
+    boxes: [
+      { x: 0.44, y: 0.27, w: 0.13, h: 0.26, zMin: 0.00, zMax: 0.34, kind: 0 },
+      { x: 0.44, y: 0.74, w: 0.13, h: 0.25, zMin: 0.00, zMax: 0.34, kind: 0 },
+      { x: 0.82, y: 0.50, w: 0.17, h: 0.32, zMin: 0.00, zMax: 0.14, kind: 1 },
+      { x: 1.15, y: 0.34, w: 0.24, h: 0.18, zMin: 0.17, zMax: 0.28, kind: 2 },
+      { x: 1.15, y: 0.72, w: 0.13, h: 0.22, zMin: 0.00, zMax: 0.34, kind: 0 }
+    ],
+    cores: [{ x: 0.64, y: 0.20, z: 0.03 }, { x: 0.82, y: 0.50, z: 0.16 }, { x: 1.15, y: 0.34, z: 0.03 }],
+    hunters: [
+      { wp: [[0.62, 0.22], [0.62, 0.80]], z: 0.03, speed: 0.135, air: false },
+      { wp: [[1.00, 0.78], [1.30, 0.24]], z: 0.03, speed: 0.135, air: false }
+    ] },
+  { name: 'S4 · 三维共振',
+    hint: '终极三维度潜行：结合 2D 声呐探路、3D 穿桥翻脊、时间回声切片与驻波替身，集齐 4 颗星核撤离！',
+    spawn: { x: 0.11, y: 0.50 }, gate: { x: 1.49, y: 0.50, z: 0.0 },
+    boxes: [
+      { x: 0.40, y: 0.30, w: 0.18, h: 0.20, zMin: 0.00, zMax: 0.14, kind: 1 },
+      { x: 0.40, y: 0.72, w: 0.22, h: 0.20, zMin: 0.17, zMax: 0.28, kind: 2 },
+      { x: 0.78, y: 0.50, w: 0.14, h: 0.40, zMin: 0.00, zMax: 0.35, kind: 0 },
+      { x: 1.12, y: 0.28, w: 0.22, h: 0.18, zMin: 0.17, zMax: 0.28, kind: 2 },
+      { x: 1.12, y: 0.72, w: 0.18, h: 0.20, zMin: 0.00, zMax: 0.14, kind: 1 }
+    ],
+    cores: [{ x: 0.40, y: 0.30, z: 0.16 }, { x: 0.40, y: 0.72, z: 0.03 }, { x: 1.12, y: 0.28, z: 0.03 }, { x: 1.12, y: 0.72, z: 0.16 }],
+    hunters: [
+      { wp: [[0.58, 0.18], [0.58, 0.82]], z: 0.03, speed: 0.14, air: false },
+      { wp: [[1.12, 0.18], [1.12, 0.82]], z: 0.32, speed: 0.14, air: true },
+      { wp: [[0.96, 0.82], [1.34, 0.50]], z: 0.03, speed: 0.14, air: false }
+    ] }
+];
 
 function hexToRgb01(hex) {
   const s = String(hex || '#888888').replace('#', '');
@@ -42,221 +101,260 @@ varying vec2 vUv;
 void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }
 `;
 
-const FS_SILENT_1 = `
+const FS_SILENT = `
 precision highp float;
 varying vec2 vUv;
 
-uniform vec2 uRes, uK1;
-uniform float uPhase, uWaveK, uDisrupt, uChaos, uLineW, uBgLum;
-uniform float uContrast, uBright, uRgbLag, uLightMode, uShake;
-uniform vec3 uBgCol, uOceanCol, uAccentCol;
-uniform sampler2D uFieldTex; // R=relief height H, G=crest visibility L, B: <0.5=text contrast, >0.5=kinetic velocity
-uniform sampler2D uTintTex;  // RGB=semantic ink color, A=tint weight
-uniform vec4 uPings[4];      // (pxPx, pyPx, radPx, amp) active expanding sonar wavefronts (bend existing lines!)
-uniform vec4 uScrams[8];     // (sxPx, syPx, radPx, amp) localized zero-overlay turbulent wake/decoy/alert pockets!
-uniform vec4 uScramSeed[8];  // (seedA, seedB, isAlertColor, 0)
+uniform vec2 uRes;
+uniform float uAspect, uFov, uPhase, uWaveK, uLineW, uBgLum, uRgbLag, uLightMode, uContrast, uEchoMix, uPitch;
+uniform vec3 uCamPos, uCamR, uCamU, uCamF;
+uniform vec3 uBgCol, uOceanCol, uPlayerCol, uEnemyCol, uAccentCol;
+uniform int uBoxCount;
+uniform vec4 uBoxMin[8];   // (minX, minY, zMin, kind: 0=pillar,1=ridge,2=arch)
+uniform vec4 uBoxMax[8];   // (maxX, maxY, zMax, reveal)
+uniform vec4 uPings[4];    // (wx, wy, radW, amp)
+uniform vec4 uScrams[8];   // (wx, wy, radW, amp)
+uniform vec4 uScramMeta[8];// (seedA, seedB, isAlert, 0)
 
-// Single-Field Zero-Overlay Continuous Wave Evaluator:
-// - Calm ocean -> clean orderly parallel wave lines cos(dot(p, uK1) - ph + h*beta).
-// - Expanding Sonar Ping -> gently bends & brightens the existing wave lines as the wavefront sweeps through (NO painted ring!).
-// - Turbulent Wakes / Decoys / Hunter Strikes -> locally scrambles existing wave lines into wild multi-focal eddies!
-float evalField(vec2 pPx, float h, float ph, out float outHeat, out float outPing, out float outAlert) {
+float boxDistXY(vec2 p, vec2 bMin, vec2 bMax) {
+  vec2 c = 0.5 * (bMin + bMax), h = 0.5 * (bMax - bMin);
+  vec2 q = abs(p - c) - h;
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+}
+
+float evalGroundW(vec2 wp, float ph, out float outPing, out float outHeat, out float outAlert, out float outShadow) {
   vec2 warp = vec2(0.0);
-  float turb = 0.0, chaosSum = 0.0, chaosWgt = 0.0;
-  outHeat = 0.0; outPing = 0.0; outAlert = 0.0;
+  float hTerr = 0.0, turb = 0.0, chaosS = 0.0, chaosW = 0.0;
+  outPing = 0.0; outHeat = 0.0; outAlert = 0.0; outShadow = 0.0;
 
-  // 1. Expanding Sonar Wavefronts (phase-lift + subtle radial ripple on existing base contours)
+  // Obstacle topographic relief bending on ground waves + subtle shadow under floating arches
+  for (int i = 0; i < 8; i++) {
+    if (i >= uBoxCount) break;
+    float dxy = boxDistXY(wp, uBoxMin[i].xy, uBoxMax[i].xy);
+    float kind = uBoxMin[i].w;
+    float rev = uBoxMax[i].w;
+    if (kind < 1.5) {
+      float fall = exp(-max(0.0, dxy) * 20.0);
+      hTerr += fall * (uBoxMax[i].z * 2.8) * (0.35 + 0.65 * rev);
+    } else {
+      // Floating arch casts soft translucent wave shadow on the ocean floor underneath!
+      float sh = smoothstep(0.04, -0.015, dxy);
+      outShadow = max(outShadow, sh * (0.40 + 0.45 * rev));
+    }
+  }
+
+  // Expanding Sonar Wavefronts (phase-lift + gentle radial wave ripple)
   for (int i = 0; i < 4; i++) {
     vec4 pg = uPings[i];
     if (pg.w < 0.004) continue;
-    vec2 r = pPx - pg.xy;
-    float d = length(r) + 0.001;
+    vec2 r = wp - pg.xy;
+    float d = length(r) + 0.0005;
     float band = d - pg.z;
-    if (abs(band) < 62.0) {
-      float env = exp(-(band * band) / 520.0) * pg.w;
-      vec2 dir = r / d;
-      warp += dir * (13.0 * sin(band * 0.14)) * env;
-      outPing = max(outPing, env * 0.92);
+    if (abs(band) < 0.14) {
+      float env = exp(-(band * band) / 0.0022) * pg.w;
+      warp += (r / d) * (0.018 * sin(band * 56.0)) * env;
+      outPing = max(outPing, env);
     }
   }
 
-  // 2. Zero-Overlay Localized Turbulent Scrambling (Wake / Decoy Pebble / Hunter Lunge / Caught)
-  float kC = uWaveK * (0.76 + 0.34 * uChaos);
+  // Zero-Overlay Localized Turbulent Scrambling (Standing-Wave Phantom / Sprint Wake / Hunter Alert)
+  float kW = uWaveK;
   for (int i = 0; i < 8; i++) {
     vec4 sc = uScrams[i];
     if (sc.w < 0.004) continue;
-    vec2 r = pPx - sc.xy;
-    float R = max(24.0, sc.z);
-    float maxD = R * 2.25;
+    vec2 r = wp - sc.xy;
+    float R = max(0.05, sc.z);
     float d2 = dot(r, r);
-    if (d2 > maxD * maxD) continue;
-    float d = sqrt(d2) + 0.001;
-    float cf = smoothstep(0.0, 20.0, d);
-    vec4 sd = uScramSeed[i];
-    float ang = atan(r.y, r.x);
-    float aniso = mix(1.0, 0.86 + 0.22 * sin(ang * 3.0 + sd.x) + 0.12 * cos(ang * 5.0 - sd.y), cf);
-    float e = clamp(exp(-d2 / (R * R * 1.15)) * sc.w * aniso, 0.0, 1.35);
-    float wAmp = e * uDisrupt;
+    if (d2 > R * R * 5.0) continue;
+    float d = sqrt(d2) + 0.0005;
+    vec4 sm = uScramMeta[i];
+    float e = clamp(exp(-d2 / (R * R * 1.1)) * sc.w, 0.0, 1.3);
     vec2 dir = r / d, tanv = vec2(-dir.y, dir.x);
-    warp += (tanv * (24.0 * sin(d * 0.075 * uChaos - ph * 1.3 + sd.x) * cos(ang * 2.0 + sd.y) * cf)
-           + dir  * (18.0 * cos(d * 0.062 * uChaos - ph * 1.0 - sd.y) * smoothstep(0.0, 10.0, d))) * wAmp;
-    vec2 qp = pPx + warp * 0.50;
-    vec2 f1 = sc.xy + vec2(cos(sd.x), sin(sd.x)) * (R * 0.40);
-    vec2 f2 = sc.xy + vec2(cos(sd.x + 2.1), sin(sd.x + 2.1)) * (R * 0.44);
-    vec2 f3 = sc.xy + vec2(cos(sd.x + 4.2), sin(sd.x + 4.2)) * (R * 0.36);
-    float c3 = cos(length(qp - f1) * kC * 1.06 - ph * 1.3 + sd.y)
-             + cos(length(qp - f2) * kC * 0.94 - ph * 1.1 - sd.x)
-             + cos(length(qp - f3) * kC * 1.22 - ph * 1.5 + sd.x * 1.5)
-             + 0.60 * cos(dot(qp, vec2(-uK1.y, uK1.x)) * (0.85 + 0.25 * uChaos) + ph * 0.85);
-    chaosSum += (c3 * 0.42) * wAmp;
-    chaosWgt += wAmp;
-    turb = max(turb, clamp(wAmp * 0.92, 0.0, 0.96));
-    outHeat = max(outHeat, clamp(e * min(1.3, uDisrupt) * 0.92, 0.0, 1.0));
-    outAlert = max(outAlert, clamp(e * sd.z, 0.0, 1.0));
+    warp += (tanv * 0.028 * sin(d * 34.0 - ph * 1.4 + sm.x) + dir * 0.018 * cos(d * 28.0 - ph + sm.y)) * e;
+    float c2 = cos(length(wp - sc.xy - vec2(cos(sm.x), sin(sm.x)) * R * 0.35) * kW * 1.05 - ph * 1.3)
+             + cos(length(wp - sc.xy + vec2(cos(sm.y), sin(sm.y)) * R * 0.35) * kW * 0.95 - ph * 1.1);
+    chaosS += (c2 * 0.52) * e; chaosW += e;
+    turb = max(turb, clamp(e * 0.9, 0.0, 0.94));
+    outHeat = max(outHeat, clamp(e * 0.92, 0.0, 1.0));
+    outAlert = max(outAlert, clamp(e * sm.z, 0.0, 1.0));
   }
+
+  vec2 p2 = wp + warp;
+  float swell = 0.48 * sin(p2.x * 5.2 - ph * 0.45) + 0.26 * cos(p2.x * 9.5 + p2.y * 4.2 + ph * 0.3);
+  float baseW = cos(p2.y * kW - ph + hTerr * 1.45 + swell);
+  if (chaosW < 0.001) return baseW;
+  return mix(baseW, clamp(chaosS / chaosW, -1.3, 1.3) + 0.25 * baseW, smoothstep(0.04, 0.85, turb));
+}
 `;
 
 const FS_SILENT_2 = `
-  vec2 wp = pPx + warp;
-  float hBeta = h * 7.2;
-  float baseW = cos(dot(wp, uK1) - ph + hBeta);
-  if (chaosWgt < 0.001) return baseW;
-  float chaosW = clamp(chaosSum / max(0.001, chaosWgt), -1.4, 1.4);
-  return mix(baseW, chaosW + 0.26 * baseW, smoothstep(0.02, 0.84, turb));
-}
-
-uniform vec3 uEnemyCol, uPlayerCol;
-
-float contourCov(vec2 pPx, float h0, float hX, float hY, float ph, float hw, float alpha) {
-  float a1, b1, c1, a2, b2, c2, a3, b3, c3;
-  float w0 = evalField(pPx, h0, ph, a1, b1, c1);
-  float wX = evalField(pPx + vec2(1.0, 0.0), hX, ph, a2, b2, c2);
-  float wY = evalField(pPx + vec2(0.0, 1.0), hY, ph, a3, b3, c3);
-  float grad = max(0.024, length(vec2(wX - w0, wY - w0)));
-  return (1.0 - smoothstep(max(0.0, hw - 0.52), hw + 0.52, abs(w0) / grad)) * alpha;
+float groundLine(vec2 wp, float pxW, float ph, float hwPx, out float oP, out float oH, out float oA, out float oS) {
+  float d1, d2, d3, d4, e1, e2, e3, e4;
+  float w0 = evalGroundW(wp, ph, oP, oH, oA, oS);
+  float wX = evalGroundW(wp + vec2(pxW, 0.0), ph, d1, d2, d3, d4);
+  float wY = evalGroundW(wp + vec2(0.0, pxW), ph, e1, e2, e3, e4);
+  float g = max(0.025, length(vec2(wX - w0, wY - w0)));
+  return 1.0 - smoothstep(max(0.0, hwPx - 0.52), hwPx + 0.52, abs(w0) / g);
 }
 
 void main() {
-  vec2 pPx = vec2(vUv.x, 1.0 - vUv.y) * uRes;
-  vec2 uv = clamp(pPx / uRes, 0.0, 1.0);
-  vec2 texel = 1.0 / uRes;
-  vec3 s0 = texture2D(uFieldTex, uv).rgb;
-  float h0 = s0.r;
-  float hX = texture2D(uFieldTex, clamp(uv + vec2(texel.x, 0.0), 0.0, 1.0)).r;
-  float hY = texture2D(uFieldTex, clamp(uv + vec2(0.0, texel.y), 0.0, 1.0)).r;
-  vec4 tint = texture2D(uTintTex, uv);
+  vec2 ndc = vUv * 2.0 - 1.0;
+  vec3 rd = normalize(uCamF + uCamR * (ndc.x * uAspect / uFov) + uCamU * (ndc.y / uFov));
+  vec3 ro = uCamPos;
+  vec3 safeRd = vec3(abs(rd.x) < 1e-6 ? 1e-6 : rd.x, abs(rd.y) < 1e-6 ? 1e-6 : rd.y, abs(rd.z) < 1e-6 ? -1e-6 : rd.z);
+  vec3 invD = 1.0 / safeRd;
 
-  float heat = 0.0, ping = 0.0, alert = 0.0, d1, d2, d3, e1, e2, e3;
-  float w0 = evalField(pPx, h0, uPhase, heat, ping, alert);
-  float wX = evalField(pPx + vec2(1.0, 0.0), hX, uPhase, d1, d2, d3);
-  float wY = evalField(pPx + vec2(0.0, 1.0), hY, uPhase, e1, e2, e3);
-  float gradR = max(0.024, length(vec2(wX - w0, wY - w0)));
+  // 1. Intersect ground wave plane z = 0
+  float tG = (rd.z < -0.001) ? (-ro.z / rd.z) : 50.0;
+  vec2 wp = (ro + rd * tG).xy;
+  float pxW = max(0.0008, tG * (2.0 / (uFov * uRes.y)));
+  float inArena = smoothstep(0.06, 0.0, max(abs(wp.x - 0.80) - 0.82, abs(wp.y - 0.50) - 0.52));
+  float gP, gH, gA, gS, a1, a2, a3, a4, b1, b2, b3, b4;
+  float hw = (uLineW * (0.95 + 0.45 * uEchoMix)) * 0.5;
+  float cR = groundLine(wp, pxW, uPhase, hw, gP, gH, gA, gS);
+  float alpha = clamp((uBgLum * (0.55 + 0.45 * inArena) + gP * 0.62 + gH * 0.68) * (1.0 - gS * 0.35), 0.0, 0.96);
+  float dPhi = min(0.55, (0.10 + gH * 0.42 + gP * 0.25 + uEchoMix * 0.24) * uRgbLag);
+  vec3 cov = (dPhi < 0.012) ? vec3(cR) : vec3(cR,
+    groundLine(wp, pxW, uPhase - dPhi, hw, a1, a2, a3, a4),
+    groundLine(wp, pxW, uPhase - dPhi * 2.0, hw, b1, b2, b3, b4));
+  cov *= alpha;
 
-  float crest = max(s0.g, max(heat * 0.55, ping * 0.52));
-  float vel   = max(clamp((s0.b - 0.5) * 2.0, 0.0, 1.0), max(heat * 0.85, ping * 0.35));
-  float moat  = clamp((0.5 - s0.b) * 2.0, 0.0, 1.0);
+  vec3 gInk = mix(uOceanCol, uPlayerCol, clamp(gP * 0.78, 0.0, 0.85));
+  gInk = mix(gInk, mix(uAccentCol, uEnemyCol, gA), clamp(gH * 0.85, 0.0, 0.92));
+  if (uEchoMix > 0.01) gInk = mix(gInk, mix(uPlayerCol, uAccentCol, 0.55), uEchoMix * 0.22);
+  vec3 bgBase = uEchoMix > 0.01 ? mix(uBgCol, uLightMode > 0.5 ? vec3(0.92,0.90,0.85) : vec3(0.05,0.07,0.12), uEchoMix * 0.45) : uBgCol;
+  vec3 col = (uLightMode > 0.5) ? mix(bgBase, gInk, clamp(cov, 0.0, 1.0)) : clamp(bgBase + gInk * cov, 0.0, 1.0);
 
-  float hw = (uLineW * (0.90 + crest * 1.48)) * 0.5;
-  float effBg = uBgLum * (1.0 - moat * 0.34);
-  float alpha = clamp(mix(effBg, 0.96, crest) * uBright, 0.0, 1.0);
+  // Subtle arena boundary frame on ground
+  float bDist = abs(max(abs(wp.x - 0.80) - 0.795, abs(wp.y - 0.50) - 0.495));
+  float bLine = 1.0 - smoothstep(pxW * 0.6, pxW * 1.8, bDist);
+  col = mix(col, mix(uOceanCol, uPlayerCol, 0.35), bLine * 0.32);
 
-  float cR = (1.0 - smoothstep(max(0.0, hw - 0.52), hw + 0.52, abs(w0) / gradR)) * alpha;
-  float dPhi = min(0.52, (0.09 + vel * 0.46 + uShake * 0.36) * uRgbLag);
-  vec3 cov;
-  if (dPhi < 0.012) {
-    cov = vec3(cR);
-  } else {
-    cov = vec3(cR,
-      contourCov(pPx, h0, hX, hY, uPhase - dPhi, hw, alpha),
-      contourCov(pPx, h0, hX, hY, uPhase - dPhi * 2.0, hw, alpha));
+  // 2. Exact Analytical 3D Ray-Box Intersection (Smoothly extrudes up from flat 2D footprints as uPitch rises!)
+  float hScale = smoothstep(0.02, 0.26, uPitch);
+  float bestT = tG;
+  int hitIdx = -1;
+  vec3 hitN = vec3(0.0, 0.0, 1.0);
+  vec4 hMin = vec4(0.0), hMax = vec4(0.0);
+
+  for (int i = 0; i < 8; i++) {
+    if (i >= uBoxCount) break;
+    vec3 bMin = vec3(uBoxMin[i].xy, uBoxMin[i].z * hScale);
+    vec3 bMax = vec3(uBoxMax[i].xy, max(0.006, uBoxMax[i].z * hScale));
+    vec3 t1 = (bMin - ro) * invD, t2 = (bMax - ro) * invD;
+    vec3 tSm = min(t1, t2), tLg = max(t1, t2);
+    float tN = max(max(tSm.x, tSm.y), tSm.z);
+    float tF = min(min(tLg.x, tLg.y), tLg.z);
+    if (tF > max(0.002, tN) && tN < bestT) {
+      bestT = tN; hitIdx = i; hMin = vec4(bMin, uBoxMin[i].w); hMax = vec4(bMax, uBoxMax[i].w);
+      hitN = (tN == tSm.z) ? vec3(0.0, 0.0, rd.z > 0.0 ? -1.0 : 1.0)
+           : (tN == tSm.x) ? vec3(rd.x > 0.0 ? -1.0 : 1.0, 0.0, 0.0)
+                           : vec3(0.0, rd.y > 0.0 ? -1.0 : 1.0, 0.0);
+    }
   }
 
-  vec3 ink = mix(uOceanCol, tint.rgb, clamp(tint.a, 0.0, 1.0));
-  ink = mix(ink, uPlayerCol, clamp(ping * 0.72 * (1.0 - tint.a * 0.65), 0.0, 0.80));
-  vec3 scramTint = mix(uAccentCol, uEnemyCol, clamp(alert, 0.0, 1.0));
-  ink = mix(ink, scramTint, clamp(heat * 0.84, 0.0, 0.92));
-  vec3 raw = (uLightMode > 0.5) ? mix(uBgCol, ink, clamp(cov, 0.0, 1.0)) : clamp(uBgCol + ink * cov, 0.0, 1.0);
-  gl_FragColor = vec4(clamp((raw - 0.5) * uContrast + 0.5, 0.0, 1.0), 1.0);
+  if (hitIdx >= 0) {
+    vec3 hp = ro + rd * bestT;
+    float pxB = max(0.0008, bestT * (2.0 / (uFov * uRes.y)));
+    float kind = hMin.w; // 0=pillar, 1=ridge (climbable), 2=arch (floating bridge)
+    float rev = mix(0.42 + 0.34 * hScale, 1.0, hMax.w);
+    vec3 tint = (kind < 0.5) ? mix(uOceanCol, vec3(0.94,0.92,0.89), 0.55)
+              : (kind < 1.5) ? mix(uPlayerCol, vec3(0.55,0.96,0.82), 0.45)
+                             : uAccentCol;
+    vec3 dMin = abs(hp - hMin.xyz), dMax = abs(hMax.xyz - hp);
+    float eX = min(dMin.x, dMax.x), eY = min(dMin.y, dMax.y), eZ = min(dMin.z, dMax.z);
+    float edgeD = (abs(hitN.z) > 0.5) ? min(eX, eY) : (abs(hitN.x) > 0.5 ? min(eY, eZ) : min(eX, eZ));
+    float edgeCov = 1.0 - smoothstep(pxB * 0.65, pxB * 1.9, edgeD);
+
+    float isTop = step(0.5, abs(hitN.z));
+    float graz = smoothstep(0.08, 0.32, abs(dot(rd, hitN)));
+    float waveV = mix(cos(hp.z * 145.0 - uPhase * 0.6 + (hp.x + hp.y) * 3.0),
+                      cos((hp.y + hp.x * 0.25) * uWaveK * 1.05 - uPhase * 0.75 + hp.z * 16.0), isTop);
+    float gMag = mix(145.0 / max(0.35, abs(dot(rd, hitN))), uWaveK * 1.12, isTop) * pxB;
+    float lineCov = (1.0 - smoothstep(0.2, 1.35, abs(waveV) / max(0.04, gMag))) * mix(graz, 1.0, isTop);
+    float shade = (isTop > 0.5) ? 0.96 : (abs(hitN.y) > 0.5 ? 0.76 : 0.62);
+    float fillA = (kind > 1.5) ? mix(0.42, 0.88, hScale) : 0.92;
+    vec3 bodyCol = (uLightMode > 0.5) ? mix(bgBase, tint, 0.12) : mix(bgBase, tint, 0.09 * rev);
+    vec3 strokeCol = (uLightMode > 0.5) ? mix(bodyCol, tint * 0.58, clamp(max(lineCov * 0.72, edgeCov) * rev, 0.0, 1.0))
+                                        : clamp(bodyCol + tint * (lineCov * 0.62 + edgeCov * 0.95) * shade * rev, 0.0, 1.0);
+    col = mix(col, strokeCol, fillA);
+  }
+
+  gl_FragColor = vec4(clamp((col - 0.5) * uContrast + 0.5, 0.0, 1.0), 1.0);
 }
 `;
 
-// 2D Oriented-Box / Segment Geometry Helpers for Real Sonar Ray-Cast Shadows & Smooth Wall Sliding
-function raySegT(ox, oy, dx, dy, x1, y1, x2, y2) {
-  const sx = x2 - x1, sy = y2 - y1;
-  const den = dx * sy - dy * sx;
-  if (Math.abs(den) < 1e-7) return Infinity;
-  const t = ((x1 - ox) * sy - (y1 - oy) * sx) / den;
-  const u = ((x1 - ox) * dy - (y1 - oy) * dx) / den;
-  return (t >= 0 && u >= 0 && u <= 1) ? t : Infinity;
-}
-
-function wallEdges(w) {
-  const c = Math.cos(w.rot), s = Math.sin(w.rot), hw = w.w * 0.5, hh = w.h * 0.5;
-  const pts = [[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].map(([lx, ly]) => [w.x + lx*c - ly*s, w.y + lx*s + ly*c]);
-  return [[pts[0],pts[1]],[pts[1],pts[2]],[pts[2],pts[3]],[pts[3],pts[0]]];
-}
-
-function hasLineOfSight(ax, ay, bx, by, walls) {
-  const dx = bx - ax, dy = by - ay;
-  for (const w of walls) {
-    for (const [p1, p2] of wallEdges(w)) {
-      const t = raySegT(ax, ay, dx, dy, p1[0], p1[1], p2[0], p2[1]);
-      if (t > 0.01 && t < 0.99) return false;
-    }
+// Exact 3D Segment-AABB Line-of-Sight (handles Pillar walls, Ridge 3D shadows & Arch roof cover!)
+function hasLOS3D(ax, ay, az, bx, by, bz, boxes) {
+  const dx = bx - ax, dy = by - ay, dz = bz - az;
+  for (const b of boxes) {
+    const x1 = b.x - b.w * 0.5, x2 = b.x + b.w * 0.5;
+    const y1 = b.y - b.h * 0.5, y2 = b.y + b.h * 0.5;
+    let tMin = 0.01, tMax = 0.99;
+    const slab = (o, d, lo, hi) => {
+      if (Math.abs(d) < 1e-7) return o >= lo && o <= hi;
+      let a = (lo - o) / d, c = (hi - o) / d;
+      if (a > c) { const tmp = a; a = c; c = tmp; }
+      tMin = Math.max(tMin, a); tMax = Math.min(tMax, c);
+      return tMin <= tMax;
+    };
+    if (slab(ax, dx, x1, x2) && slab(ay, dy, y1, y2) && slab(az, dz, b.zMin, b.zMax)) return false;
   }
   return true;
 }
 
-function pushOutWall(pos, rad, w) {
-  const dx = pos.x - w.x, dy = pos.y - w.y, c = Math.cos(-w.rot), s = Math.sin(-w.rot);
-  const lx = dx * c - dy * s, ly = dx * s + dy * c;
-  const hw = w.w * 0.5, hh = w.h * 0.5;
-  const cx = Math.max(-hw, Math.min(hw, lx)), cy = Math.max(-hh, Math.min(hh, ly));
-  const rx = lx - cx, ry = ly - cy, d = Math.hypot(rx, ry);
+function insideBoxXY(px, py, b, pad = 0) {
+  return Math.abs(px - b.x) < b.w * 0.5 + pad && Math.abs(py - b.y) < b.h * 0.5 + pad;
+}
+
+function pushOutBoxXY(pos, rad, b) {
+  const hw = b.w * 0.5, hh = b.h * 0.5;
+  const cx = Core.clamp(pos.x, b.x - hw, b.x + hw), cy = Core.clamp(pos.y, b.y - hh, b.y + hh);
+  const rx = pos.x - cx, ry = pos.y - cy, d = Math.hypot(rx, ry);
   if (d >= rad) return false;
-  let nx = 0, ny = 0, pen = 0;
-  if (d > 1e-5) { nx = rx / d; ny = ry / d; pen = rad - d; }
+  if (d > 1e-5) { pos.x += (rx / d) * (rad - d); pos.y += (ry / d) * (rad - d); }
   else {
-    const ox = hw - Math.abs(lx), oy = hh - Math.abs(ly);
-    if (ox < oy) { nx = lx >= 0 ? 1 : -1; pen = ox + rad; }
-    else { ny = ly >= 0 ? 1 : -1; pen = oy + rad; }
+    const ox = hw - Math.abs(pos.x - b.x), oy = hh - Math.abs(pos.y - b.y);
+    if (ox < oy) pos.x += (pos.x >= b.x ? 1 : -1) * (ox + rad);
+    else pos.y += (pos.y >= b.y ? 1 : -1) * (oy + rad);
   }
-  const c2 = Math.cos(w.rot), s2 = Math.sin(w.rot);
-  pos.x += (nx * c2 - ny * s2) * pen;
-  pos.y += (nx * s2 + ny * c2) * pen;
   return true;
 }
 
 class SilentWaveApp {
-  constructor(canvas, onStateChange) {
+  constructor(canvas, overlay, onStateChange) {
     this.canvas = canvas;
+    this.overlay = overlay;
+    this.oCtx = overlay ? overlay.getContext('2d') : null;
     this.onStateChange = onStateChange || (() => {});
     const q = new URLSearchParams(location.search);
     this.testClock = q.get('testClock') === '1';
 
     this.params = { ...SILENT_DEFAULTS };
-    this.state = 'title'; // 'title' | 'play' | 'clear' | 'caught'
+    this.dim = '2d';          // '2d' | '3d' | 'echo'
+    this.prevRealDim = '2d';
+    this.sectorIdx = 0;
+    this.state = 'play';      // 'play' | 'clear' | 'caught'
     this.paused = false;
-    this.phase = 0; this.elapsed = 0; this.stateTimer = 0;
+    this.phase = 0; this.elapsed = 0; this.flash = 0; this.scramSeq = 1;
     this.lastNow = performance.now();
     this.fps = 60; this.frameCount = 0; this.fpsAccum = 0;
-    this.scramSeq = 1;
 
-    this.fw = 540; this.fh = 480; this.asp = 1.6; this.sx = 1.6; this.sy = 1.0;
-    this.fCan = document.createElement('canvas'); this.fCtx = this.fCan.getContext('2d');
-    this.tCan = document.createElement('canvas'); this.tCtx = this.tCan.getContext('2d');
+    // Smooth 3D perspective camera state (matches WebGL shader 1:1)
+    this.pitch = 0; this.targetPitch = 0;
+    this.yaw = 0; this.targetYaw = 0; this.userYaw = 0;
+    this.echoMix = 0; this.echoEnergy = 1.0;
 
-    this.sector = 1; this.bestSector = 1; this.collected = 0; this.totalCores = 3;
-    try { this.bestSector = Math.max(1, Number(localStorage.getItem('mpy_silent_wave_best') || '1') || 1); } catch (e) {}
-
-    this.player = { x: 0.2, y: 0.5, vx: 0, vy: 0, ang: 0, noise: 0, pingCd: 0, decoyCd: 0, wakeCd: 0, aligned: 1 };
-    this.walls = []; this.cores = []; this.hunters = []; this.pings = []; this.scrams = []; this.decoys = [];
-    this.gate = { x: 1.4, y: 0.5, open: false, reveal: 0 };
-    this.shake = 0; this.ptr = { x: 0.5, y: 0.5, inside: false }; this.keys = {}; this.btnHover = 0;
+    this.boxes = []; this.cores = []; this.hunters = [];
+    this.pings = []; this.scrams = []; this.sparks = [];
+    this.player = null; this.gate = null;
+    this.playerHist = []; // 3.5s spacetime history for Standing-Wave Phantom replay
+    this.phantom = null;  // active Standing-Wave Phantom decoy!
+    this.keys = {}; this.ptr = { x: 0, y: 0, inside: false, yawDrag: false, lastX: 0 };
 
     this.initGL();
     this.resize();
-    this.buildSector(1, true);
+    this.loadSector(0);
     this.bindEvents();
     this.exposeHooks();
     this.render();
@@ -291,7 +389,7 @@ class SilentWaveApp {
     };
     const prog = gl.createProgram();
     gl.attachShader(prog, comp(gl.VERTEX_SHADER, VS_SILENT));
-    gl.attachShader(prog, comp(gl.FRAGMENT_SHADER, FS_SILENT_1 + FS_SILENT_2));
+    gl.attachShader(prog, comp(gl.FRAGMENT_SHADER, FS_SILENT + FS_SILENT_2));
     gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
     this.prog = prog; gl.useProgram(prog);
@@ -304,205 +402,175 @@ class SilentWaveApp {
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 
     this.u = {};
-    ['uRes','uK1','uPhase','uWaveK','uDisrupt','uChaos','uLineW','uBgLum','uContrast','uBright',
-     'uRgbLag','uLightMode','uShake','uBgCol','uOceanCol','uAccentCol','uEnemyCol','uPlayerCol',
-     'uFieldTex','uTintTex','uPings','uScrams','uScramSeed']
+    ['uRes','uAspect','uFov','uPhase','uWaveK','uLineW','uBgLum','uRgbLag','uLightMode','uContrast','uEchoMix','uPitch',
+     'uCamPos','uCamR','uCamU','uCamF','uBgCol','uOceanCol','uPlayerCol','uEnemyCol','uAccentCol',
+     'uBoxCount','uBoxMin','uBoxMax','uPings','uScrams','uScramMeta']
       .forEach(n => { this.u[n] = gl.getUniformLocation(prog, n); });
-
-    const mkTex = () => {
-      const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      return tex;
-    };
-    this.fieldTex = mkTex(); this.tintTex = mkTex();
   }
 
   resize() {
     const r = this.canvas.parentElement.getBoundingClientRect();
     this.cssW = Math.max(320, Math.floor(r.width));
     this.cssH = Math.max(320, Math.floor(r.height));
+    this.aspect = this.cssW / this.cssH;
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.canvas.width = Math.floor(this.cssW * this.dpr);
     this.canvas.height = Math.floor(this.cssH * this.dpr);
     this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-    const oldSx = this.sx, oldSy = this.sy;
-    const asp = this.cssW / this.cssH;
-    this.asp = asp;
-    this.sx = asp >= 1 ? asp : 1;
-    this.sy = asp >= 1 ? 1 : (1 / asp);
-    if (asp >= 1) { this.fh = 480; this.fw = Math.min(860, Math.round(480 * asp)); }
-    else { this.fw = 480; this.fh = Math.min(860, Math.round(480 / asp)); }
-    this.fCan.width = this.fw; this.fCan.height = this.fh;
-    this.tCan.width = this.fw; this.tCan.height = this.fh;
-    if (oldSx > 0 && oldSy > 0 && (Math.abs(oldSx - this.sx) > 0.02 || Math.abs(oldSy - this.sy) > 0.02) && this.walls.length) {
-      this.buildSector(this.sector, this.state !== 'play');
+    if (this.overlay) {
+      this.overlay.width = Math.floor(this.cssW * this.dpr);
+      this.overlay.height = Math.floor(this.cssH * this.dpr);
+      this.oCtx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     }
   }
 
-  buildSector(secNum, isPreview = false) {
-    this.sector = secNum;
-    const W = this.sx, H = this.sy;
-    const seed = (secNum * 9301 + 49297) % 233280;
-    let rng = seed;
-    const rand = () => { rng = (rng * 9301 + 49297) % 233280; return rng / 233280; };
-
-    this.walls = [];
-    const layout = (secNum - 1) % 3;
-    if (layout === 0) {
-      this.walls.push(
-        { x: W*0.30, y: H*0.34, w: W*0.14, h: H*0.08, rot: -0.34, reveal: isPreview ? 0.55 : 0 },
-        { x: W*0.56, y: H*0.64, w: W*0.16, h: H*0.08, rot:  0.28, reveal: isPreview ? 0.55 : 0 },
-        { x: W*0.68, y: H*0.28, w: W*0.13, h: H*0.09, rot: -0.22, reveal: isPreview ? 0.55 : 0 },
-        { x: W*0.32, y: H*0.74, w: W*0.12, h: H*0.07, rot:  0.42, reveal: isPreview ? 0.55 : 0 }
-      );
-    } else if (layout === 1) {
-      this.walls.push(
-        { x: W*0.28, y: H*0.50, w: W*0.06, h: H*0.30, rot: -0.18, reveal: 0 },
-        { x: W*0.52, y: H*0.30, w: W*0.18, h: H*0.07, rot:  0.14, reveal: 0 },
-        { x: W*0.54, y: H*0.72, w: W*0.18, h: H*0.07, rot: -0.14, reveal: 0 },
-        { x: W*0.74, y: H*0.50, w: W*0.06, h: H*0.28, rot:  0.20, reveal: 0 }
-      );
-    } else {
-      for (let i = 0; i < 5; i++) {
-        this.walls.push({
-          x: W * (0.24 + (i % 3) * 0.25 + (rand() - 0.5) * 0.06),
-          y: H * (i < 3 ? 0.30 : 0.70) + (rand() - 0.5) * H * 0.08,
-          w: W * (0.11 + rand() * 0.06), h: H * (0.065 + rand() * 0.03),
-          rot: (rand() - 0.5) * 0.9, reveal: 0
-        });
-      }
-    }
-
-    const safePos = (ux, uy, rad) => {
-      const p = { x: W * ux, y: H * uy };
-      for (let k = 0; k < 4; k++) for (const w of this.walls) pushOutWall(p, rad, w);
-      p.x = Core.clamp(p.x, 0.07, W - 0.07); p.y = Core.clamp(p.y, 0.11, H - 0.09);
-      return p;
-    };
-
-    const sp = safePos(0.11, 0.50, 0.055);
-    this.player = { x: sp.x, y: sp.y, vx: 0, vy: 0, ang: 0, noise: 0, pingCd: 0, decoyCd: 0, wakeCd: 0, aligned: 1 };
-    const gp = safePos(0.90, 0.50, 0.065);
-    this.gate = { x: gp.x, y: gp.y, open: false, reveal: isPreview ? 0.5 : 0 };
-
-    const coreSpots = [[0.38, 0.20], [0.54, 0.48], [0.76, 0.78], [0.78, 0.18], [0.38, 0.82]];
-    this.totalCores = Math.min(5, 3 + Math.floor((secNum - 1) / 2));
-    this.collected = 0;
-    this.cores = [];
-    for (let i = 0; i < this.totalCores; i++) {
-      const cp = safePos(coreSpots[i][0], coreSpots[i][1], 0.055);
-      this.cores.push({ x: cp.x, y: cp.y, taken: false, reveal: isPreview ? 0.65 : 0.22, pulse: i * 1.4 });
-    }
-
-    const nH = Math.min(5, 2 + Math.floor(secNum * 0.7));
-    this.hunters = [];
-    const patrolSets = [
-      [[0.44, 0.28], [0.44, 0.76]], [[0.72, 0.74], [0.72, 0.22]],
-      [[0.34, 0.54], [0.74, 0.54]], [[0.58, 0.20], [0.84, 0.48]], [[0.28, 0.80], [0.64, 0.80]]
-    ];
-    for (let i = 0; i < nH; i++) {
-      const wp = patrolSets[i % patrolSets.length].map(([ux, uy]) => safePos(ux, uy, 0.055));
-      this.hunters.push({
-        x: wp[0].x, y: wp[0].y, vx: 0, vy: 0, ang: 0, wp, wpIdx: 1,
-        mode: 'patrol', tx: wp[1].x, ty: wp[1].y, alertT: 0, reveal: isPreview ? 0.6 : 0.08,
-        speed: 0.145 + Math.min(0.08, (secNum - 1) * 0.015), wakeCd: 0
-      });
-    }
-    this.pings = []; this.scrams = []; this.decoys = []; this.shake = 0;
+  getCam() {
+    const fov = 3.60, asp = this.aspect || 1.6;
+    const p = this.pitch, y = this.yaw;
+    const baseDist = fov * 0.5 * Math.max(1.18, 1.82 / Math.max(0.55, asp));
+    const dist = baseDist * (1.0 + 0.10 * Math.sin(p));
+    const tx = 0.80, ty = 0.50, tz = 0.08 * Math.sin(p);
+    const cy = Math.cos(y), sy = Math.sin(y), cp = Math.cos(p), sp = Math.sin(p);
+    const rotZ = (vx, vy, vz) => [vx * cy - vy * sy, vx * sy + vy * cy, vz];
+    const off = rotZ(0, sp * dist, cp * dist);
+    const pos = [tx + off[0], ty + off[1], tz + off[2]];
+    const F = rotZ(0, -sp, -cp);
+    const R = rotZ(1, 0, 0);
+    const U = rotZ(0, -cp, sp);
+    return { pos, F, R, U, fov, asp };
   }
 
-  startGame(secNum = 1) {
-    this.state = 'play'; this.paused = false; this.stateTimer = 0;
-    this.buildSector(secNum, false);
-    this.emitPing(this.player.x, this.player.y, 0.78 * this.params.sonarRange, false);
-    this.onStateChange('state', this.state);
+  project(wx, wy, wz, cam) {
+    const rx = wx - cam.pos[0], ry = wy - cam.pos[1], rz = wz - cam.pos[2];
+    const cz = rx * cam.F[0] + ry * cam.F[1] + rz * cam.F[2];
+    if (cz < 0.05) return null;
+    const cx = rx * cam.R[0] + ry * cam.R[1] + rz * cam.R[2];
+    const cy = rx * cam.U[0] + ry * cam.U[1] + rz * cam.U[2];
+    const ndcX = (cx * cam.fov) / (cz * cam.asp), ndcY = (cy * cam.fov) / cz;
+    const sc = (cam.fov * this.cssH * 0.5) / cz;
+    return { x: (ndcX * 0.5 + 0.5) * this.cssW, y: (0.5 - ndcY * 0.5) * this.cssH, cz, sc };
   }
 
-  emitPing(x, y, maxR, alertNearby = true) {
-    this.pings.push({ x, y, r: 0.015, maxR: Math.max(0.25, maxR), a: 1.0, speed: 0.72, alerted: false });
+  loadSector(idx) {
+    this.sectorIdx = ((idx % SILENT_SECTORS.length) + SILENT_SECTORS.length) % SILENT_SECTORS.length;
+    const sec = SILENT_SECTORS[this.sectorIdx];
+    this.state = 'play'; this.elapsed = 0; this.flash = 0.35; this.echoEnergy = 1.0;
+    this.boxes = sec.boxes.map(b => ({ ...b, reveal: this.sectorIdx === 0 ? 0.55 : 0.32 }));
+    this.cores = sec.cores.map((c, i) => ({ ...c, taken: false, reveal: 0.65, pulse: i * 1.5 }));
+    this.gate = { ...sec.gate, open: false, reveal: 0.45 };
+    this.player = { x: sec.spawn.x, y: sec.spawn.y, z: 0.03, vx: 0, vy: 0, ang: 0, hp: 3, maxHp: 3, inv: 0, noise: 0, pingCd: 0, wakeCd: 0, histCd: 0 };
+    this.hunters = sec.hunters.map(h => ({
+      x: h.wp[0][0], y: h.wp[0][1], z: h.z, vx: 0, vy: 0, ang: 0, air: !!h.air,
+      wp: h.wp, wpIdx: 1, mode: 'patrol', tx: h.wp[1][0], ty: h.wp[1][1],
+      speed: h.speed, alertT: 0, reveal: 0.55, hist: [], histCd: 0, wakeCd: 0
+    }));
+    this.pings = []; this.scrams = []; this.sparks = []; this.playerHist = []; this.phantom = null;
+    this.emitPing(this.player.x, this.player.y, 0.92 * this.params.sonarRange, false);
+    this.onStateChange('sector', { idx: this.sectorIdx, name: sec.name, hint: sec.hint });
+    this.render();
+  }
+
+  setDim(dim) {
+    if (dim !== '2d' && dim !== '3d' && dim !== 'echo') return;
+    if (dim === 'echo' && this.echoEnergy < 0.08) return;
+    if (dim !== 'echo') this.prevRealDim = dim;
+    this.dim = dim;
+    this.targetPitch = dim === '2d' ? 0.0 : (dim === '3d' ? 0.80 : 0.48);
+    this.targetYaw = dim === '2d' ? 0.0 : (dim === '3d' ? (-0.15 + this.userYaw) : (-0.08 + this.userYaw * 0.5));
+    this.flash = Math.max(this.flash, 0.35);
+    this.onStateChange('dim', dim);
+    this.render();
+  }
+
+  emitPing(x, y, maxR, canAlert = true) {
+    this.pings.push({ x, y, r: 0.015, maxR: Math.max(0.35, maxR), a: 1.0, speed: 0.82 });
     if (this.pings.length > 4) this.pings.shift();
-    if (alertNearby) this.alertHunters(x, y, maxR * 0.56, 0.75);
+    // Balanced Sonar: NEVER alerts hunters through walls, and only within short close range!
+    if (canAlert) this.alertHunters(x, y, 0.06, 0.25, 0.75, false);
   }
 
-  addScram(x, y, amp = 1.0, r = 0.055, speed = 0.22, decay = 1.15, isAlert = 0) {
+  addScram(x, y, amp = 1.0, r = 0.06, speed = 0.16, decay = 1.2, isAlert = 0) {
     const seq = this.scramSeq++;
-    this.scrams.push({ x, y, r, a: amp, speed, decay, s1: (seq * 2.39996) % 6.283, s2: (seq * 1.61803) % 6.283, isAlert });
+    this.scrams.push({ x, y, r, a: amp, speed, decay, s1: (seq * 2.399) % 6.283, s2: (seq * 1.618) % 6.283, isAlert });
     if (this.scrams.length > 8) this.scrams.shift();
   }
 
-  throwDecoy(wx, wy) {
-    const p = this.player;
-    if (p.decoyCd > 0 || this.state !== 'play') return;
-    p.decoyCd = 2.2;
-    const dx = wx - p.x, dy = wy - p.y, d = Math.hypot(dx, dy) || 1;
-    const dist = Math.min(0.62, Math.max(0.14, d));
-    const tx = Core.clamp(p.x + (dx / d) * dist, 0.06, this.sx - 0.06);
-    const ty = Core.clamp(p.y + (dy / d) * dist, 0.08, this.sy - 0.08);
-    this.decoys.push({ x: p.x, y: p.y, sx: p.x, sy: p.y, tx, ty, t: 0, dur: 0.34, landed: false });
-  }
-
-  alertHunters(x, y, radius, strength = 1.0) {
-    for (const h of this.hunters) {
-      const d = Math.hypot(h.x - x, h.y - y);
-      if (d > radius) continue;
-      const los = hasLineOfSight(h.x, h.y, x, y, this.walls);
-      if (!los && d > radius * 0.62) continue;
-      h.tx = x; h.ty = y;
-      h.alertT = Math.max(h.alertT, 2.8 + strength * 1.8);
-      if (h.mode !== 'hunt') h.mode = 'alert';
-      h.reveal = Math.max(h.reveal, 0.85);
+  addSparks(x, y, z, col, count = 12) {
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + Math.random() * 0.4, sp = 0.14 + Math.random() * 0.24;
+      this.sparks.push({ x, y, z, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 0.08 + Math.random() * 0.18, life: 0.45, maxLife: 0.45, col });
     }
   }
 
-  hitStartBtn(u, v) {
-    if (this.state === 'play') return false;
-    const hw = this.asp >= 1 ? (0.16 / this.asp) : 0.22;
-    return Math.abs(u - 0.5) <= hw && Math.abs(v - 0.58) <= 0.08;
+  deployPhantom() {
+    if (this.state !== 'play' || !this.player) return;
+    const p = this.player;
+    let pts = this.playerHist.slice(-38).map(pt => ({ x: pt.x, y: pt.y, z: pt.z }));
+    if (pts.length < 4) {
+      pts = [];
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        pts.push({ x: Core.clamp(p.x + Math.cos(a) * 0.05, 0.05, 1.55), y: Core.clamp(p.y + Math.sin(a) * 0.05, 0.05, 0.95), z: p.z });
+      }
+    }
+    this.phantom = { pts, idx: 0, x: pts[0].x, y: pts[0].y, z: pts[0].z, life: 6.5, maxLife: 6.5, pingCd: 0 };
+    this.addScram(p.x, p.y, 1.15, 0.07, 0.18, 0.8, 0);
+    this.addSparks(p.x, p.y, p.z, this.params.accentHex, 14);
+    this.alertHunters(p.x, p.y, p.z, 0.78, 1.6, true);
+  }
+
+  alertHunters(x, y, z, radius, strength = 1.0, throughWalls = false) {
+    for (const h of this.hunters) {
+      const d = Math.hypot(h.x - x, h.y - y);
+      if (d > radius) continue;
+      if (!throughWalls && !hasLOS3D(h.x, h.y, h.z, x, y, z, this.boxes)) continue;
+      h.tx = x; h.ty = y; h.alertT = Math.max(h.alertT, 2.8 + strength * 1.4);
+      if (h.mode !== 'hunt') h.mode = 'alert';
+      h.reveal = Math.max(h.reveal, 0.90);
+    }
   }
 
   bindEvents() {
     window.addEventListener('resize', () => { this.resize(); this.render(); });
-    const getPos = (e) => {
-      const r = this.canvas.getBoundingClientRect();
-      const u = Core.clamp((e.clientX - r.left) / Math.max(1, r.width), 0, 1);
-      const v = Core.clamp((e.clientY - r.top) / Math.max(1, r.height), 0, 1);
-      return { u, v, wx: u * this.sx, wy: v * this.sy };
-    };
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-    this.canvas.addEventListener('pointermove', (e) => {
-      const pos = getPos(e); this.ptr.x = pos.u; this.ptr.y = pos.v; this.ptr.inside = true;
-      this.canvas.style.cursor = this.state === 'play' ? 'crosshair' : (this.hitStartBtn(pos.u, pos.v) ? 'pointer' : 'default');
-    });
-    this.canvas.addEventListener('pointerleave', () => { this.ptr.inside = false; });
     this.canvas.addEventListener('pointerdown', (e) => {
-      const pos = getPos(e); this.ptr.x = pos.u; this.ptr.y = pos.v; this.ptr.inside = true;
+      if (e.button === 1 || (e.button === 0 && e.altKey)) {
+        this.ptr.yawDrag = true; this.ptr.lastX = e.clientX; this.canvas.style.cursor = 'ew-resize'; return;
+      }
       if (this.state !== 'play') {
-        if (e.button === 0 && this.hitStartBtn(pos.u, pos.v)) this.startGame(this.state === 'clear' ? this.sector + 1 : (this.state === 'caught' ? this.sector : 1));
+        if (e.button === 0) this.loadSector(this.state === 'clear' ? this.sectorIdx + 1 : this.sectorIdx);
         return;
       }
       if (e.button === 0 && this.player.pingCd <= 0) {
-        this.player.pingCd = 0.55;
-        this.emitPing(this.player.x, this.player.y, 0.72 * this.params.sonarRange, true);
+        this.player.pingCd = 0.50;
+        this.emitPing(this.player.x, this.player.y, 0.95 * this.params.sonarRange, true);
       } else if (e.button === 2) {
-        this.throwDecoy(pos.wx, pos.wy);
+        this.deployPhantom();
       }
     });
+    window.addEventListener('pointermove', (e) => {
+      if (!this.ptr.yawDrag) return;
+      this.userYaw = Core.clamp(this.userYaw + (e.clientX - this.ptr.lastX) * 0.005, -0.45, 0.45);
+      this.ptr.lastX = e.clientX;
+      if (this.dim === '3d') this.targetYaw = -0.15 + this.userYaw;
+      else if (this.dim === 'echo') this.targetYaw = -0.08 + this.userYaw * 0.5;
+    });
+    window.addEventListener('pointerup', () => { this.ptr.yawDrag = false; this.canvas.style.cursor = 'crosshair'; });
     window.addEventListener('keydown', (e) => {
       const tg = (e.target && e.target.tagName) || '';
       if (tg === 'INPUT' || tg === 'TEXTAREA') return;
       const k = e.key.toLowerCase(); this.keys[k] = true;
-      if (k === ' ' || k === 'enter') {
+      if (k === '1') this.setDim('2d');
+      else if (k === '2') this.setDim('3d');
+      else if (k === '3') this.setDim('echo');
+      else if (k === 'q') this.setDim(this.dim === '3d' ? '2d' : '3d');
+      else if (k === 'e') this.setDim(this.dim === 'echo' ? this.prevRealDim : 'echo');
+      else if (k === 'f') this.deployPhantom();
+      else if (k === 'r') this.loadSector(this.sectorIdx);
+      else if (k === ' ') {
         e.preventDefault();
-        if (this.state !== 'play') this.startGame(this.state === 'clear' ? this.sector + 1 : (this.state === 'caught' ? this.sector : 1));
-        else if (k === ' ' && this.player.pingCd <= 0) { this.player.pingCd = 0.55; this.emitPing(this.player.x, this.player.y, 0.72 * this.params.sonarRange, true); }
-      } else if (k === 'e' && this.state === 'play') {
-        this.throwDecoy(this.ptr.x * this.sx, this.ptr.y * this.sy);
-      } else if (k === 'r' && this.state !== 'title') {
-        this.startGame(this.state === 'clear' ? this.sector + 1 : this.sector);
+        if (this.state !== 'play') this.loadSector(this.state === 'clear' ? this.sectorIdx + 1 : this.sectorIdx);
+        else if (this.player.pingCd <= 0) { this.player.pingCd = 0.50; this.emitPing(this.player.x, this.player.y, 0.95 * this.params.sonarRange, true); }
       }
     });
     window.addEventListener('keyup', (e) => { this.keys[e.key.toLowerCase()] = false; });
@@ -510,421 +578,319 @@ class SilentWaveApp {
 
   update(dt) {
     dt = Math.min(0.05, Math.max(0, dt));
-    this.elapsed += dt;
-    this.phase += dt * this.params.flowSpeed;
-    this.shake = Math.max(0, this.shake - dt * 2.5);
+    this.pitch = Core.lerp(this.pitch, this.targetPitch, Math.min(1, dt * 7.5));
+    this.yaw = Core.lerp(this.yaw, this.targetYaw, Math.min(1, dt * 7.5));
+    this.echoMix = Core.lerp(this.echoMix, this.dim === 'echo' ? 1 : 0, Math.min(1, dt * 8.0));
+    this.flash = Math.max(0, this.flash - dt * 2.2);
 
-    const hoverGoal = (this.state !== 'play' && this.ptr.inside && this.hitStartBtn(this.ptr.x, this.ptr.y)) ? 1 : 0;
-    this.btnHover = Core.lerp(this.btnHover, hoverGoal, Math.min(1, dt * 11));
+    if (this.dim === 'echo') {
+      this.echoEnergy = Math.max(0, this.echoEnergy - dt * 0.14);
+      if (this.echoEnergy <= 0.01) this.setDim(this.prevRealDim);
+    } else {
+      this.echoEnergy = Math.min(1, this.echoEnergy + dt * 0.22);
+    }
+    const wDt = this.dim === 'echo' ? dt * 0.15 : dt;
+    const pDt = this.dim === 'echo' ? dt * 0.55 : dt;
+    this.elapsed += wDt;
+    this.phase += wDt * this.params.flowSpeed;
 
-    // Update active sonar wavefronts & ray-occluded echo revelation!
-    const decayRate = 1.0 / Math.max(0.8, this.params.revealDur);
+    for (let i = this.sparks.length - 1; i >= 0; i--) {
+      const s = this.sparks[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.z = Math.max(0, s.z + s.vz * dt); s.vz -= 0.45 * dt; s.life -= dt;
+      if (s.life <= 0) this.sparks.splice(i, 1);
+    }
+    const decay = 1 / Math.max(1.2, this.params.revealDur);
     for (let i = this.pings.length - 1; i >= 0; i--) {
-      const pg = this.pings[i];
-      const prevR = pg.r;
-      pg.r += dt * pg.speed;
-      pg.a = Core.clamp(1.0 - (pg.r / pg.maxR) * 0.92, 0, 1);
-      // Sweep walls, cores, gate & hunters cleanly as wavefront crosses them
-      const checkSweep = (obj, rad = 0.04, alwaysVisible = false) => {
-        const d = Math.hypot(obj.x - pg.x, obj.y - pg.y);
-        if (d >= prevR - rad && d <= pg.r + rad && (alwaysVisible || hasLineOfSight(pg.x, pg.y, obj.x, obj.y, this.walls))) {
-          obj.reveal = Math.max(obj.reveal || 0, Math.max(0.45, pg.a * 1.15));
-        }
-      };
-      for (const w of this.walls) checkSweep(w, Math.hypot(w.w, w.h) * 0.45, true);
-      for (const c of this.cores) if (!c.taken) checkSweep(c, 0.045, false);
-      checkSweep(this.gate, 0.06, false);
-      for (const h of this.hunters) checkSweep(h, 0.05, false);
+      const pg = this.pings[i], prevR = pg.r; pg.r += dt * pg.speed; pg.a = Core.clamp(1 - (pg.r / pg.maxR) * 0.9, 0, 1);
+      for (const b of this.boxes) { const d = Math.hypot(b.x - pg.x, b.y - pg.y); if (d >= prevR - 0.16 && d <= pg.r + 0.16) b.reveal = Math.max(b.reveal, Math.max(0.55, pg.a)); }
+      for (const c of this.cores) { const d = Math.hypot(c.x - pg.x, c.y - pg.y); if (!c.taken && d >= prevR - 0.06 && d <= pg.r + 0.06) c.reveal = 1.0; }
+      for (const h of this.hunters) { const d = Math.hypot(h.x - pg.x, h.y - pg.y); if (d >= prevR - 0.07 && d <= pg.r + 0.07) h.reveal = 1.0; }
       if (pg.r >= pg.maxR || pg.a <= 0.01) this.pings.splice(i, 1);
     }
-
     for (let i = this.scrams.length - 1; i >= 0; i--) {
-      const s = this.scrams[i];
-      s.r += dt * s.speed; s.a = Math.max(0, s.a - dt * s.decay);
+      const s = this.scrams[i]; s.r += wDt * s.speed; s.a = Math.max(0, s.a - wDt * s.decay);
       if (s.a <= 0.01) this.scrams.splice(i, 1);
     }
+    if (this.state !== 'play' || !this.player) return;
 
-    if (this.state !== 'play') {
-      if (this.state === 'title' && Math.floor((this.elapsed - dt) * 0.38) !== Math.floor(this.elapsed * 0.38)) {
-        this.emitPing(this.sx * 0.5, this.sy * 0.5, 0.72, false);
-      }
-      return;
-    }
+    const minRev = this.sectorIdx === 0 ? 0.36 : 0.22;
+    for (const b of this.boxes) b.reveal = Math.max(minRev, b.reveal - wDt * decay * 0.55);
+    for (const c of this.cores) c.reveal = Math.max(0.32, c.reveal - wDt * decay * 0.35);
 
-    // Fade echo memory back into the calm silent wave ocean
-    for (const w of this.walls) w.reveal = Math.max(0.05, w.reveal - dt * decayRate * 0.85);
-    for (const c of this.cores) c.reveal = Math.max(0.14, c.reveal - dt * decayRate * 0.55);
-    this.gate.reveal = Math.max(this.gate.open ? 0.65 : 0.08, this.gate.reveal - dt * decayRate * 0.65);
-
-    // Decoy Pebble flight + wall stop + loud localized wave scramble!
-    for (let i = this.decoys.length - 1; i >= 0; i--) {
-      const dc = this.decoys[i];
-      dc.t += dt / dc.dur;
-      const u = Math.min(1, dc.t);
-      const nx = Core.lerp(dc.sx, dc.tx, u), ny = Core.lerp(dc.sy, dc.ty, u);
-      const hitWall = !hasLineOfSight(dc.x, dc.y, nx, ny, this.walls);
-      if (!hitWall) { dc.x = nx; dc.y = ny; }
-      if (u >= 1 || hitWall) {
-        this.addScram(dc.x, dc.y, 1.32, 0.065, 0.24, 0.62, 0);
-        this.emitPing(dc.x, dc.y, 0.42, false);
-        this.alertHunters(dc.x, dc.y, 0.78, 1.4);
-        this.decoys.splice(i, 1);
-      }
-    }
-
-    // Player movement & Directional Wave-Line Stealth Physics!
+    // Player Movement + True 3D Elevation (Climb Ridges in 3D, Slip UNDER Floating Arches!)
     const p = this.player;
-    p.pingCd = Math.max(0, p.pingCd - dt);
-    p.decoyCd = Math.max(0, p.decoyCd - dt);
-    p.wakeCd = Math.max(0, p.wakeCd - dt);
-
+    p.inv = Math.max(0, p.inv - dt); p.pingCd = Math.max(0, p.pingCd - dt); p.wakeCd = Math.max(0, p.wakeCd - dt);
     let ix = (this.keys['d'] || this.keys['arrowright'] ? 1 : 0) - (this.keys['a'] || this.keys['arrowleft'] ? 1 : 0);
     let iy = (this.keys['s'] || this.keys['arrowdown'] ? 1 : 0) - (this.keys['w'] || this.keys['arrowup'] ? 1 : 0);
-    const sprint = !!this.keys['shift'];
-    const maxSpd = sprint ? 0.34 : 0.19;
-    if (ix || iy) {
-      const l = Math.hypot(ix, iy) || 1; ix /= l; iy /= l;
-      p.vx = Core.lerp(p.vx, ix * maxSpd, Math.min(1, dt * 11));
-      p.vy = Core.lerp(p.vy, iy * maxSpd, Math.min(1, dt * 11));
-      p.ang = Math.atan2(p.vy, p.vx);
-    } else {
-      p.vx = Core.lerp(p.vx, 0, Math.min(1, dt * 12));
-      p.vy = Core.lerp(p.vy, 0, Math.min(1, dt * 12));
-    }
-    p.x = Core.clamp(p.x + p.vx * dt, 0.04, this.sx - 0.04);
-    p.y = Core.clamp(p.y + p.vy * dt, 0.06, this.sy - 0.06);
-    for (const w of this.walls) pushOutWall(p, 0.028, w);
+    const sprint = !!this.keys['shift'], spdMax = sprint ? 0.36 : 0.23;
+    if (ix || iy) { const l = Math.hypot(ix, iy) || 1; p.vx = Core.lerp(p.vx, (ix/l) * spdMax, Math.min(1, pDt * 13)); p.vy = Core.lerp(p.vy, (iy/l) * spdMax, Math.min(1, pDt * 13)); p.ang = Math.atan2(p.vy, p.vx); }
+    else { p.vx = Core.lerp(p.vx, 0, Math.min(1, pDt * 14)); p.vy = Core.lerp(p.vy, 0, Math.min(1, pDt * 14)); }
+    p.x = Core.clamp(p.x + p.vx * pDt, 0.04, 1.56); p.y = Core.clamp(p.y + p.vy * pDt, 0.05, 0.95);
 
-    // Directional Stealth: moving PARALLEL to wave lines stays quiet; cutting PERPENDICULAR tears turbulent wake!
+    let onRidge = false;
+    for (const b of this.boxes) {
+      if (b.kind === 0) pushOutBoxXY(p, 0.028, b); // Pillar always blocks
+      else if (b.kind === 1) {
+        if (this.dim === '3d' || p.z > 0.11) { if (insideBoxXY(p.x, p.y, b, 0.015)) onRidge = true; }
+        else pushOutBoxXY(p, 0.028, b); // Low Ridge blocks flat 2D movement -> ascend to 3D to climb!
+      }
+      // kind === 2 (Floating Arch z=0.17..0.28): player slips cleanly underneath at z=0.03!
+    }
+    p.z = Core.lerp(p.z, onRidge ? 0.16 : 0.03, Math.min(1, dt * 11));
+
+    // Fair Stealth Noise: Normal walking NEVER triggers alert (<=0.20); ONLY Shift-sprinting tears loud wakes!
     const spd = Math.hypot(p.vx, p.vy);
-    const waveRad = (this.params.waveAngle * Math.PI) / 180;
-    const kDirX = Math.cos(waveRad), kDirY = Math.sin(waveRad); // perpendicular to crest lines!
-    const cross = spd > 0.01 ? Math.abs((p.vx / spd) * kDirX + (p.vy / spd) * kDirY) : 0;
-    p.aligned = 1.0 - cross;
-    const targetNoise = spd < 0.015 ? 0 : Core.clamp((spd / 0.24) * (0.24 + cross * 0.88) * (sprint ? 1.45 : 0.88), 0, 1.3);
-    p.noise = Core.lerp(p.noise, targetNoise, Math.min(1, dt * 7));
+    p.noise = Core.lerp(p.noise, spd < 0.02 ? 0 : (sprint ? 0.85 : 0.18), Math.min(1, dt * 8));
+    if (p.noise > 0.40 && p.wakeCd <= 0) {
+      p.wakeCd = 0.22;
+      this.addScram(p.x, p.y, 0.88, 0.05, 0.15, 1.4, 0);
+      this.alertHunters(p.x, p.y, p.z, 0.42, 0.9, false);
+    }
+    p.histCd -= wDt;
+    if (p.histCd <= 0) { p.histCd = 0.075; this.playerHist.push({ x: p.x, y: p.y, z: p.z }); if (this.playerHist.length > 48) this.playerHist.shift(); }
 
-    if (p.noise > 0.36 && p.wakeCd <= 0) {
-      p.wakeCd = sprint ? 0.14 : 0.24;
-      this.addScram(p.x - p.vx * 0.08, p.y - p.vy * 0.08, Math.min(1.15, p.noise * 0.92), 0.036, 0.16, 1.45, 0);
-      this.alertHunters(p.x, p.y, 0.24 + p.noise * 0.34, p.noise);
+    // Active Standing-Wave Phantom loops past path & lures nearby Hunters away!
+    if (this.phantom) {
+      const ph = this.phantom; ph.life -= wDt; ph.pingCd -= wDt;
+      ph.idx = (ph.idx + wDt * 13) % ph.pts.length;
+      const cur = ph.pts[Math.floor(ph.idx)]; ph.x = cur.x; ph.y = cur.y; ph.z = cur.z;
+      if (ph.pingCd <= 0) {
+        ph.pingCd = 0.42;
+        this.addScram(ph.x, ph.y, 0.92, 0.055, 0.15, 1.15, 0);
+        this.alertHunters(ph.x, ph.y, ph.z, 0.72, 1.2, true);
+      }
+      if (ph.life <= 0) this.phantom = null;
     }
 
-    // Collect Resonance Cores
+    // Collect 3D Resonance Cores (requires matching elevation: climb Ridge in 3D or slip under Arch!)
+    let rem = 0;
     for (const c of this.cores) {
       if (c.taken) continue;
-      c.pulse += dt * 2.6;
-      if (Math.hypot(p.x - c.x, p.y - c.y) < 0.056) {
-        c.taken = true; this.collected++;
-        this.emitPing(c.x, c.y, 0.44 * this.params.sonarRange, false);
-        this.addScram(c.x, c.y, 0.72, 0.04, 0.22, 1.5, 0);
-        if (this.collected >= this.totalCores) {
-          this.gate.open = true; this.gate.reveal = 1.0;
-          this.emitPing(this.gate.x, this.gate.y, 0.65, false);
-        }
-      }
+      c.pulse += dt * 3.0;
+      if (Math.hypot(p.x - c.x, p.y - c.y) < 0.062 && Math.abs(p.z - c.z) < 0.10) {
+        c.taken = true; this.addSparks(c.x, c.y, c.z, this.params.playerHex, 16);
+        this.emitPing(c.x, c.y, 0.65, false);
+      } else rem++;
+    }
+    if (rem === 0 && !this.gate.open) { this.gate.open = true; this.gate.reveal = 1.0; this.emitPing(this.gate.x, this.gate.y, 0.85, false); }
+    if (this.gate.open && Math.hypot(p.x - this.gate.x, p.y - this.gate.y) < 0.075) {
+      this.state = 'clear'; this.onStateChange('state', 'clear'); return;
     }
 
-    // Extraction Gate clear
-    if (this.gate.open && Math.hypot(p.x - this.gate.x, p.y - this.gate.y) < 0.068) {
-      this.state = 'clear';
-      if (this.sector + 1 > this.bestSector) {
-        this.bestSector = this.sector + 1;
-        try { localStorage.setItem('mpy_silent_wave_best', String(this.bestSector)); } catch (e) {}
-      }
-      this.emitPing(this.gate.x, this.gate.y, 1.15, false);
-      this.onStateChange('state', this.state);
-      return;
-    }
-
-    // Acoustic Hunter AI: Patrol -> Alert (investigate wave disturbance) -> Hunt (chase live loud wake!)
+    // Hunter 3D AI + Spacetime History Buffer + Forgiving 3-Shield Collision
     for (const h of this.hunters) {
-      h.reveal = Math.max(h.mode === 'patrol' ? 0.07 : 0.78, h.reveal - dt * decayRate * 0.75);
-      h.wakeCd = Math.max(0, h.wakeCd - dt);
-      const dp = Math.hypot(p.x - h.x, p.y - h.y);
-      const canSee = hasLineOfSight(h.x, h.y, p.x, p.y, this.walls);
-      const senseR = 0.10 + p.noise * 0.40;
-      if (canSee && dp < senseR) {
-        h.mode = 'hunt'; h.tx = p.x; h.ty = p.y; h.alertT = 3.2; h.reveal = 1.0;
-      } else if (h.mode === 'hunt' && (!canSee || (p.noise < 0.14 && dp > 0.24))) {
-        h.alertT -= dt * 1.3;
-        if (h.alertT <= 0) h.mode = 'alert';
-      }
+      h.reveal = Math.max(h.mode === 'patrol' ? 0.34 : 0.85, h.reveal - wDt * decay * 0.45);
+      h.wakeCd -= wDt; h.histCd -= wDt;
+      if (h.histCd <= 0) { h.histCd = 0.08; h.hist.push({ x: h.x, y: h.y, z: h.z }); if (h.hist.length > 44) h.hist.shift(); }
 
+      const dp = Math.hypot(p.x - h.x, p.y - h.y);
+      const canSee = hasLOS3D(h.x, h.y, h.z, p.x, p.y, p.z, this.boxes);
+      const senseR = h.air ? 0.21 : (0.14 + p.noise * 0.28);
+      // Phantom overrides detection if closer to Hunter than quiet Player!
+      const phantomDist = this.phantom ? Math.hypot(this.phantom.x - h.x, this.phantom.y - h.y) : 99;
+      if (canSee && dp < senseR && (dp < phantomDist * 0.85 || p.noise > 0.4)) {
+        h.mode = 'hunt'; h.tx = p.x; h.ty = p.y; h.alertT = 2.4; h.reveal = 1.0;
+      } else if (h.mode === 'hunt' && (!canSee || dp > 0.30)) {
+        h.alertT -= wDt * 1.4; if (h.alertT <= 0) h.mode = 'alert';
+      }
       if (h.mode === 'alert') {
-        h.alertT -= dt;
-        if (h.alertT <= 0 || Math.hypot(h.tx - h.x, h.ty - h.y) < 0.045) {
-          h.mode = 'patrol';
-          const wp = h.wp[h.wpIdx]; h.tx = wp.x; h.ty = wp.y;
-        }
+        h.alertT -= wDt;
+        if (h.alertT <= 0 || Math.hypot(h.tx - h.x, h.ty - h.y) < 0.045) { h.mode = 'patrol'; const wp = h.wp[h.wpIdx]; h.tx = wp[0]; h.ty = wp[1]; }
       } else if (h.mode === 'patrol') {
         const wp = h.wp[h.wpIdx];
-        if (Math.hypot(wp.x - h.x, wp.y - h.y) < 0.04) { h.wpIdx = (h.wpIdx + 1) % h.wp.length; }
-        h.tx = h.wp[h.wpIdx].x; h.ty = h.wp[h.wpIdx].y;
+        if (Math.hypot(wp[0] - h.x, wp[1] - h.y) < 0.04) h.wpIdx = (h.wpIdx + 1) % h.wp.length;
+        h.tx = h.wp[h.wpIdx][0]; h.ty = h.wp[h.wpIdx][1];
       }
-
       const dx = h.tx - h.x, dy = h.ty - h.y, dl = Math.hypot(dx, dy) || 1;
-      const spdH = h.speed * (h.mode === 'hunt' ? 1.52 : h.mode === 'alert' ? 1.18 : 0.72);
-      h.vx = Core.lerp(h.vx, (dx / dl) * spdH, Math.min(1, dt * 6));
-      h.vy = Core.lerp(h.vy, (dy / dl) * spdH, Math.min(1, dt * 6));
-      h.x = Core.clamp(h.x + h.vx * dt, 0.05, this.sx - 0.05);
-      h.y = Core.clamp(h.y + h.vy * dt, 0.07, this.sy - 0.07);
-      for (const w of this.walls) pushOutWall(h, 0.032, w);
-      if (Math.hypot(h.vx, h.vy) > 0.01) h.ang = Math.atan2(h.vy, h.vx);
+      const spdH = h.speed * (h.mode === 'hunt' ? 1.38 : h.mode === 'alert' ? 1.12 : 0.85);
+      h.vx = Core.lerp(h.vx, (dx / dl) * spdH, Math.min(1, wDt * 6)); h.vy = Core.lerp(h.vy, (dy / dl) * spdH, Math.min(1, wDt * 6));
+      h.x = Core.clamp(h.x + h.vx * wDt, 0.05, 1.55); h.y = Core.clamp(h.y + h.vy * wDt, 0.06, 0.94);
+      if (!h.air) for (const b of this.boxes) if (b.kind !== 2) pushOutBoxXY(h, 0.030, b);
+      if (Math.hypot(h.vx, h.vy) > 0.008) h.ang = Math.atan2(h.vy, h.vx);
+      if (h.mode !== 'patrol' && h.wakeCd <= 0) { h.wakeCd = 0.36; this.addScram(h.x, h.y, 0.72, 0.045, 0.14, 1.4, 1); }
 
-      if (h.mode !== 'patrol' && h.wakeCd <= 0) {
-        h.wakeCd = h.mode === 'hunt' ? 0.24 : 0.48;
-        this.addScram(h.x, h.y, h.mode === 'hunt' ? 0.95 : 0.55, 0.034, 0.14, 1.4, h.mode === 'hunt' ? 1 : 0);
+      // 3D Tag check: Overhead Air Scanner CANNOT tag a player safely hiding underneath an Arch!
+      if (canSee && dp < 0.055 && (h.air ? dp < 0.052 : Math.abs(p.z - h.z) < 0.11) && p.inv <= 0) {
+        p.hp--; p.inv = 1.45; this.flash = 1.0; this.addSparks(p.x, p.y, p.z, this.params.enemyHex, 18);
+        this.addScram(p.x, p.y, 1.25, 0.08, 0.25, 1.2, 1);
+        h.mode = 'alert'; h.alertT = 0.6;
+        if (p.hp <= 0) { this.state = 'caught'; this.onStateChange('state', 'caught'); return; }
       }
-
-      if (dp < 0.052) {
-        this.state = 'caught'; this.shake = 1.0; h.reveal = 1.0;
-        this.addScram(p.x, p.y, 1.45, 0.07, 0.34, 0.65, 1);
-        this.onStateChange('state', this.state);
-        return;
-      }
-    }
-  }
-
-  paintField() {
-    const g = this.fCtx, t = this.tCtx, W = this.fw, H = this.fh, scX = W / this.sx, scY = H / this.sy, scU = Math.min(W, H) / 360;
-    const pCol = this.params.playerHex, eCol = this.params.enemyHex, aCol = this.params.accentHex;
-    const hudCol = this.params.lightMode ? '#1C1B19' : '#ECE8DF';
-    const wallCol = this.params.lightMode ? '#4A463E' : '#B8CBE0';
-
-    g.globalCompositeOperation = 'source-over'; g.shadowBlur = 0; g.globalAlpha = 1;
-    g.fillStyle = 'rgb(0,0,128)'; g.fillRect(0, 0, W, H);
-    t.clearRect(0, 0, W, H); t.shadowBlur = 6 * scU; t.globalAlpha = 1;
-
-    const polyPath = (ctx, cx, cy, r, sides, rot) => {
-      ctx.beginPath();
-      for (let i = 0; i < sides; i++) {
-        const a = rot + (i / sides) * Math.PI * 2;
-        const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      }
-      ctx.closePath();
-    };
-
-    // 1. Real 2D Ray-Cast Acoustic Shadows for Active Sonar Wavefronts!
-    const allEdges = [];
-    for (const w of this.walls) for (const seg of wallEdges(w)) allEdges.push(seg);
-    for (const pg of this.pings) {
-      if (pg.a < 0.04) continue;
-      const ox = pg.x, oy = pg.y, R = pg.r;
-      const N = 96;
-      const drawRayClip = (ctx) => {
-        ctx.beginPath();
-        for (let i = 0; i < N; i++) {
-          const a = (i / N) * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a);
-          let best = R + 0.025;
-          for (const [p1, p2] of allEdges) {
-            const hit = raySegT(ox, oy, dx, dy, p1[0], p1[1], p2[0], p2[1]);
-            if (hit < best) best = hit;
-          }
-          const px = (ox + dx * best) * scX, py = (oy + dy * best) * scY;
-          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-      };
-      const ringA = pg.a * 0.85;
-      [g, t].forEach((ctx, idx) => {
-        ctx.save(); drawRayClip(ctx); ctx.clip();
-        ctx.beginPath(); ctx.arc(ox * scX, oy * scY, R * scX, 0, Math.PI * 2);
-        ctx.lineWidth = (7 + 6 * pg.a) * scU;
-        ctx.strokeStyle = idx === 0 ? `rgba(140,${Math.round(230*ringA)},190,${ringA})` : pCol;
-        ctx.globalAlpha = idx === 0 ? 1 : ringA * 0.85;
-        ctx.shadowBlur = 8 * scU; ctx.shadowColor = idx === 0 ? 'rgb(90,180,170)' : pCol;
-        ctx.stroke(); ctx.restore();
-      });
-    }
-
-    // 2. Monolith Reef Walls (hidden in calm ocean -> crisp illuminated borders when swept by sonar!)
-    for (const w of this.walls) {
-      const rv = Core.clamp(w.reveal * (this.state === 'title' ? 0.38 : 1.0), 0, 1);
-      if (rv < 0.03) continue;
-      const drawW = (ctx, strokeOnly) => {
-        ctx.save(); ctx.translate(w.x * scX, w.y * scY); ctx.rotate(w.rot);
-        if (strokeOnly) ctx.strokeRect(-w.w*0.5*scX, -w.h*0.5*scY, w.w*scX, w.h*scY);
-        else ctx.fillRect(-w.w*0.5*scX, -w.h*0.5*scY, w.w*scX, w.h*scY);
-        ctx.restore();
-      };
-      g.shadowBlur = 4 * scU; g.shadowColor = `rgba(110,${Math.round(140*rv)},128,${rv})`;
-      g.fillStyle = `rgba(${Math.round(165*rv)},${Math.round(78*rv)},128,${Math.min(1, rv * 1.1)})`;
-      drawW(g, false);
-      g.strokeStyle = `rgba(${Math.round(210*rv)},${Math.round(248*rv)},150,${Math.min(1, rv * 1.2)})`;
-      g.lineWidth = 2.8 * scU; drawW(g, true);
-      t.save(); t.globalAlpha = Math.min(1, rv * 0.95); t.fillStyle = wallCol; t.strokeStyle = wallCol;
-      t.lineWidth = 3.2 * scU; t.shadowColor = wallCol; t.shadowBlur = 5 * scU;
-      drawW(t, false); drawW(t, true); t.restore();
-    }
-
-    // 3. Resonance Cores (hidden beacons -> luminous concentric harmonic diamonds!)
-    for (const c of this.cores) {
-      if (c.taken) continue;
-      const rv = Math.max(c.reveal, 0.16 + 0.12 * Math.sin(c.pulse));
-      const cx = c.x * scX, cy = c.y * scY, r = (9.5 + Math.sin(c.pulse) * 1.6) * scU;
-      g.shadowBlur = 7 * scU; g.shadowColor = `rgb(180,${Math.round(240*rv)},180)`;
-      g.fillStyle = `rgba(210,${Math.round(255*rv)},175,${rv})`; polyPath(g, cx, cy, r, 4, this.elapsed * 1.2); g.fill();
-      t.save(); t.globalAlpha = rv; t.fillStyle = aCol; t.shadowColor = aCol; t.shadowBlur = 8 * scU;
-      polyPath(t, cx, cy, r, 4, this.elapsed * 1.2); t.fill(); t.restore();
-    }
-
-    // 4. Extraction Gate (unlocks as luminous concentric octagon portal when all cores collected!)
-    const grv = Math.max(this.gate.reveal, this.gate.open ? 0.85 : 0.08);
-    if (grv > 0.05) {
-      const gx = this.gate.x * scX, gy = this.gate.y * scY, gr = (this.gate.open ? 22 : 16) * scU;
-      const gCol = this.gate.open ? pCol : wallCol;
-      g.shadowBlur = 7 * scU; g.strokeStyle = `rgba(210,${Math.round(255*grv)},180,${grv})`; g.lineWidth = (this.gate.open ? 4.0 : 2.2) * scU;
-      polyPath(g, gx, gy, gr, 8, this.elapsed * (this.gate.open ? 1.1 : 0.2)); g.stroke();
-      if (this.gate.open) { polyPath(g, gx, gy, gr * 0.55, 8, -this.elapsed * 1.5); g.stroke(); }
-      t.save(); t.globalAlpha = grv; t.strokeStyle = gCol; t.lineWidth = (this.gate.open ? 4.5 : 2.5) * scU; t.shadowColor = gCol;
-      polyPath(t, gx, gy, gr, 8, this.elapsed * (this.gate.open ? 1.1 : 0.2)); t.stroke();
-      if (this.gate.open) { polyPath(t, gx, gy, gr * 0.55, 8, -this.elapsed * 1.5); t.stroke(); }
-      t.restore();
-    }
-
-    // 5. Acoustic Hunters (faint calm ghost in patrol -> bright amber/crimson wave hunter when pinged/alerted!)
-    for (const h of this.hunters) {
-      const rv = Core.clamp(h.reveal, 0, 1);
-      if (rv < 0.04) continue;
-      const hx = h.x * scX, hy = h.y * scY;
-      const hCol = h.mode === 'hunt' ? eCol : (h.mode === 'alert' ? aCol : eCol);
-      const drawH = (ctx) => {
-        ctx.save(); ctx.translate(hx, hy); ctx.rotate(h.ang);
-        ctx.beginPath();
-        ctx.moveTo(18 * scU, 0); ctx.lineTo(-12 * scU, 12 * scU); ctx.lineTo(-6 * scU, 0); ctx.lineTo(-12 * scU, -12 * scU);
-        ctx.closePath(); ctx.fill(); ctx.restore();
-      };
-      g.shadowBlur = 9 * scU; g.shadowColor = `rgba(220,${Math.round(240*rv)},210,${rv})`;
-      g.fillStyle = `rgba(${Math.round(245*rv)},${Math.round(255*rv)},${Math.round(140 + (h.mode === 'hunt' ? 115 : 40)*rv)},${rv})`;
-      drawH(g);
-      t.save(); t.globalAlpha = rv; t.fillStyle = hCol; t.shadowColor = hCol; t.shadowBlur = 10 * scU; drawH(t);
-      if (h.mode !== 'patrol') {
-        const sr = (22 + Math.sin(this.elapsed * (h.mode === 'hunt' ? 18 : 8)) * 4) * scU;
-        g.strokeStyle = `rgba(180,${Math.round(240*rv)},220,${rv * 0.7})`; g.lineWidth = 2.2 * scU;
-        g.beginPath(); g.arc(hx, hy, sr, 0, Math.PI * 2); g.stroke();
-        t.strokeStyle = hCol; t.lineWidth = 2.6 * scU; t.beginPath(); t.arc(hx, hy, sr, 0, Math.PI * 2); t.stroke();
-      }
-      t.restore();
-    }
-
-    // 6. Flying Decoy Pebble & Sleek Stealth Player Glider (dims smoothly when quiet, glows bright when noisy!)
-    for (const dc of this.decoys) {
-      g.fillStyle = 'rgb(200,255,210)'; g.beginPath(); g.arc(dc.x * scX, dc.y * scY, 5.5 * scU, 0, Math.PI * 2); g.fill();
-      t.fillStyle = aCol; t.beginPath(); t.arc(dc.x * scX, dc.y * scY, 6 * scU, 0, Math.PI * 2); t.fill();
-    }
-    const p = this.player;
-    if (this.state !== 'caught') {
-      const px = p.x * scX, py = p.y * scY, vis = this.state === 'play' ? (0.62 + Math.min(0.38, p.noise * 0.45)) : 0.85;
-      const drawP = (ctx) => {
-        ctx.save(); ctx.translate(px, py); ctx.rotate(p.ang);
-        ctx.beginPath(); ctx.moveTo(15 * scU, 0); ctx.lineTo(-11 * scU, 9.5 * scU); ctx.lineTo(-6.5 * scU, 0); ctx.lineTo(-11 * scU, -9.5 * scU);
-        ctx.closePath(); ctx.fill(); ctx.restore();
-      };
-      g.shadowBlur = 8 * scU; g.shadowColor = 'rgb(190,220,180)';
-      g.fillStyle = `rgba(${Math.round(235*vis)},${Math.round(255*vis)},${Math.round(135 + p.noise * 95)},1)`;
-      drawP(g);
-      t.save(); t.globalAlpha = vis; t.fillStyle = p.noise > 0.55 ? aCol : pCol; t.shadowColor = p.noise > 0.55 ? aCol : pCol;
-      t.shadowBlur = 9 * scU; drawP(t); t.restore();
-    }
-
-    // 7. 2A Unified Same-Field Continuous Wave Typography (ZERO split DOM, ZERO scanline strip, ZERO strokeText!)
-    const drawWaveText = (str, x, y, sz, weight, tintCol, align = 'center', baseline = 'middle', isMono = false, reliefR = 20) => {
-      const fam = isMono ? 'ui-monospace, "SF Mono", Consolas, "PingFang SC", sans-serif' : '"PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif';
-      const font = `${weight} ${Math.round(sz * scU)}px ${fam}`;
-      g.font = font; g.textAlign = align; g.textBaseline = baseline;
-      t.font = font; t.textAlign = align; t.textBaseline = baseline;
-      g.shadowColor = 'rgb(0,0,86)'; g.shadowBlur = 3.0 * scU; g.fillStyle = `rgb(${reliefR},255,128)`; g.fillText(str, x, y);
-      t.shadowColor = tintCol; t.shadowBlur = 2.6 * scU; t.fillStyle = tintCol; t.fillText(str, x, y);
-    };
-
-    if (this.params.showHud && this.state === 'play') {
-      drawWaveText(`S${String(this.sector).padStart(2, '0')} · ${this.collected}/${this.totalCores}`, 18 * scU, 14 * scU, 25, 700, hudCol, 'left', 'top', true, 10);
-      // Pure wave-sculpted 5-bar Acoustic Noise Meter + Decoy Stone Ready Diamond (100% same-field continuous wave!)
-      const nCol = p.noise > 0.55 ? eCol : (p.noise > 0.25 ? aCol : pCol);
-      const bars = 5, lit = Math.min(bars, Math.max(p.noise > 0.06 ? 1 : 0, Math.round(p.noise * 5.2)));
-      const bx0 = W - 110 * scU, byBase = 34 * scU;
-      for (let i = 0; i < bars; i++) {
-        const bh = (8 + i * 3.2) * scU, bx = bx0 + i * 11.5 * scU, on = i < lit;
-        const bc = on ? (i >= 3 ? eCol : (i >= 2 ? aCol : pCol)) : hudCol;
-        g.shadowBlur = 2 * scU; g.fillStyle = on ? 'rgb(30,255,140)' : 'rgb(12,88,128)';
-        g.fillRect(bx, byBase - bh, 6.8 * scU, bh);
-        t.save(); t.globalAlpha = on ? 1 : 0.35; t.fillStyle = bc; t.shadowColor = bc; t.shadowBlur = 3 * scU;
-        t.fillRect(bx, byBase - bh, 6.8 * scU, bh); t.restore();
-      }
-      const dReady = p.decoyCd <= 0, dx = W - 26 * scU, dy = 24 * scU;
-      g.shadowBlur = 3 * scU;
-      if (dReady) {
-        g.fillStyle = 'rgb(36,255,145)'; polyPath(g, dx, dy, 8.2 * scU, 4, 0); g.fill();
-        t.save(); t.fillStyle = aCol; t.shadowColor = aCol; t.shadowBlur = 5 * scU; polyPath(t, dx, dy, 8.5 * scU, 4, 0); t.fill(); t.restore();
-      } else {
-        g.strokeStyle = 'rgb(20,145,128)'; g.lineWidth = 2.0 * scU; polyPath(g, dx, dy, 7.2 * scU, 4, 0); g.stroke();
-        t.save(); t.globalAlpha = 0.5; t.strokeStyle = hudCol; t.lineWidth = 2.2 * scU; polyPath(t, dx, dy, 7.2 * scU, 4, 0); t.stroke(); t.restore();
-      }
-    }
-
-    if (this.state !== 'play') {
-      const mainStr = this.state === 'title' ? '静 默 波 纹' : (this.state === 'clear' ? `第 ${this.sector} 区 归 位` : '声 纹 暴 露');
-      const btnStr  = this.state === 'title' ? '潜  入' : (this.state === 'clear' ? '下 一 区' : '重  潜');
-      drawWaveText(mainStr, W * 0.5, H * 0.36, 50, 600, this.state === 'caught' ? eCol : hudCol, 'center', 'middle', false, 22);
-      const sc = 1 + this.btnHover * 0.10, by = H * 0.58 - this.btnHover * 3 * scU;
-      g.save(); t.save(); g.translate(W * 0.5, by); t.translate(W * 0.5, by); g.scale(sc, sc); t.scale(sc, sc);
-      drawWaveText(btnStr, 0, 0, 34, 600, this.btnHover > 0.2 ? pCol : hudCol, 'center', 'middle', false, 20);
-      if (this.btnHover > 0.02) {
-        const uw = 52 * scU * (1 - Math.pow(1 - this.btnHover, 3));
-        g.fillStyle = 'rgb(28,255,142)'; g.fillRect(-uw, 25 * scU, uw * 2, 2.8 * scU);
-        t.fillStyle = pCol; t.fillRect(-uw, 25 * scU, uw * 2, 2.8 * scU);
-      }
-      g.restore(); t.restore();
     }
   }
 
   render() {
-    this.paintField();
-    const gl = this.gl, u = this.u, p = this.params;
+    const gl = this.gl, u = this.u, p = this.params, cam = this.getCam();
     gl.useProgram(this.prog);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.fieldTex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.fCan); gl.uniform1i(u.uFieldTex, 0);
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tintTex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.tCan); gl.uniform1i(u.uTintTex, 1);
-
-    const a1 = (p.waveAngle * Math.PI) / 180;
-    gl.uniform2f(u.uRes, this.cssW, this.cssH);
-    gl.uniform2f(u.uK1, Math.cos(a1) * p.waveK, Math.sin(a1) * p.waveK);
-    gl.uniform1f(u.uPhase, this.phase); gl.uniform1f(u.uWaveK, p.waveK);
-    gl.uniform1f(u.uDisrupt, p.disruptAmp); gl.uniform1f(u.uChaos, p.disruptChaos);
-    gl.uniform1f(u.uLineW, p.lineWidth); gl.uniform1f(u.uBgLum, p.bgLum);
-    gl.uniform1f(u.uContrast, p.contrast); gl.uniform1f(u.uBright, p.brightness);
-    gl.uniform1f(u.uRgbLag, p.rgbLag); gl.uniform1f(u.uLightMode, p.lightMode ? 1.0 : 0.0);
-    gl.uniform1f(u.uShake, this.shake);
-    gl.uniform3fv(u.uBgCol, hexToRgb01(p.bgHex)); gl.uniform3fv(u.uOceanCol, hexToRgb01(p.oceanHex));
-    gl.uniform3fv(u.uAccentCol, hexToRgb01(p.accentHex)); gl.uniform3fv(u.uEnemyCol, hexToRgb01(p.enemyHex));
-    gl.uniform3fv(u.uPlayerCol, hexToRgb01(p.playerHex));
-
-    const pxScaleX = this.cssW / this.sx, pxScaleY = this.cssH / this.sy, minS = Math.min(this.cssW, this.cssH);
-    const pgArr = new Float32Array(16);
-    for (let i = 0; i < 4; i++) {
-      const pg = this.pings[i];
-      if (pg) { pgArr[i*4] = pg.x * pxScaleX; pgArr[i*4+1] = pg.y * pxScaleY; pgArr[i*4+2] = pg.r * pxScaleX; pgArr[i*4+3] = pg.a * 0.48; }
+    const waveK = (Math.PI / Math.max(14, p.spacingPx)) * (this.cssH * 0.85);
+    const bMin = new Float32Array(32), bMax = new Float32Array(32), bCnt = Math.min(8, this.boxes.length);
+    for (let i = 0; i < bCnt; i++) {
+      const b = this.boxes[i];
+      bMin[i*4] = b.x - b.w*0.5; bMin[i*4+1] = b.y - b.h*0.5; bMin[i*4+2] = b.zMin; bMin[i*4+3] = b.kind;
+      bMax[i*4] = b.x + b.w*0.5; bMax[i*4+1] = b.y + b.h*0.5; bMax[i*4+2] = b.zMax; bMax[i*4+3] = b.reveal;
     }
-    gl.uniform4fv(u.uPings, pgArr);
-    const scArr = new Float32Array(32), sdArr = new Float32Array(32);
-    for (let i = 0; i < 8; i++) {
-      const sc = this.scrams[i];
-      if (sc) {
-        scArr[i*4] = sc.x * pxScaleX; scArr[i*4+1] = sc.y * pxScaleY; scArr[i*4+2] = sc.r * minS; scArr[i*4+3] = sc.a;
-        sdArr[i*4] = sc.s1; sdArr[i*4+1] = sc.s2; sdArr[i*4+2] = sc.isAlert || 0;
+    const pArr = new Float32Array(16), sArr = new Float32Array(32), mArr = new Float32Array(32);
+    for (let i = 0; i < Math.min(4, this.pings.length); i++) { const g = this.pings[i]; pArr[i*4]=g.x; pArr[i*4+1]=g.y; pArr[i*4+2]=g.r; pArr[i*4+3]=g.a; }
+    for (let i = 0; i < Math.min(8, this.scrams.length); i++) { const s = this.scrams[i]; sArr[i*4]=s.x; sArr[i*4+1]=s.y; sArr[i*4+2]=s.r; sArr[i*4+3]=s.a; mArr[i*4]=s.s1; mArr[i*4+1]=s.s2; mArr[i*4+2]=s.isAlert; }
+
+    gl.uniform2f(u.uRes, this.cssW, this.cssH); gl.uniform1f(u.uAspect, cam.asp); gl.uniform1f(u.uFov, cam.fov);
+    gl.uniform1f(u.uPhase, this.phase); gl.uniform1f(u.uWaveK, waveK); gl.uniform1f(u.uLineW, p.lineWidth);
+    gl.uniform1f(u.uBgLum, p.bgLum); gl.uniform1f(u.uRgbLag, p.rgbLag + this.flash * 0.8);
+    gl.uniform1f(u.uLightMode, p.lightMode ? 1 : 0); gl.uniform1f(u.uContrast, p.contrast);
+    gl.uniform1f(u.uEchoMix, this.echoMix); gl.uniform1f(u.uPitch, this.pitch);
+    gl.uniform3fv(u.uCamPos, cam.pos); gl.uniform3fv(u.uCamR, cam.R); gl.uniform3fv(u.uCamU, cam.U); gl.uniform3fv(u.uCamF, cam.F);
+    gl.uniform3fv(u.uBgCol, hexToRgb01(p.bgHex)); gl.uniform3fv(u.uOceanCol, hexToRgb01(p.oceanHex));
+    gl.uniform3fv(u.uPlayerCol, hexToRgb01(p.playerHex)); gl.uniform3fv(u.uEnemyCol, hexToRgb01(p.enemyHex)); gl.uniform3fv(u.uAccentCol, hexToRgb01(p.accentHex));
+    gl.uniform1i(u.uBoxCount, bCnt); gl.uniform4fv(u.uBoxMin, bMin); gl.uniform4fv(u.uBoxMax, bMax);
+    gl.uniform4fv(u.uPings, pArr); gl.uniform4fv(u.uScrams, sArr); gl.uniform4fv(u.uScramMeta, mArr);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    if (!this.oCtx) return;
+    const o = this.oCtx, lit = p.lightMode, pr = (x, y, z) => this.project(x, y, z, cam);
+    o.clearRect(0, 0, this.cssW, this.cssH);
+    const ink = lit ? '#141416' : '#F4F1EA', cyan = p.playerHex, red = p.enemyHex, gold = p.accentHex;
+    const drawStem = (x, y, z, col) => {
+      if (this.pitch < 0.06 || z < 0.05) return;
+      const g0 = pr(x, y, 0.005), g1 = pr(x, y, z); if (!g0 || !g1) return;
+      o.save(); o.strokeStyle = col; o.globalAlpha = 0.45; o.setLineDash([3, 3]); o.lineWidth = 1.1;
+      o.beginPath(); o.moveTo(g0.x, g0.y); o.lineTo(g1.x, g1.y); o.stroke(); o.setLineDash([]);
+      o.beginPath(); o.arc(g0.x, g0.y, 3.0, 0, Math.PI * 2); o.stroke(); o.restore();
+    };
+
+    // 0. Floating Arch ground shadow footprint & suspension corner drop-stems (makes open underside unmistakable in 3D!)
+    if (this.pitch > 0.08) {
+      const hSc = Core.clamp((this.pitch - 0.02) / 0.24, 0, 1);
+      o.save(); o.strokeStyle = gold; o.lineWidth = 1.0;
+      for (const b of this.boxes) {
+        if (b.kind !== 2) continue;
+        const corners = [[b.x-b.w*0.5, b.y-b.h*0.5],[b.x+b.w*0.5, b.y-b.h*0.5],[b.x+b.w*0.5, b.y+b.h*0.5],[b.x-b.w*0.5, b.y+b.h*0.5]];
+        const fp = corners.map(([cx, cy]) => pr(cx, cy, 0.002));
+        const up = corners.map(([cx, cy]) => pr(cx, cy, b.zMin * hSc));
+        o.globalAlpha = 0.26 * hSc; o.setLineDash([4, 4]); o.beginPath();
+        fp.forEach((pt, i) => pt && (i === 0 ? o.moveTo(pt.x, pt.y) : o.lineTo(pt.x, pt.y)));
+        o.closePath(); o.stroke();
+        o.globalAlpha = 0.34 * hSc; o.setLineDash([2, 3]);
+        for (let i = 0; i < 4; i++) if (fp[i] && up[i]) { o.beginPath(); o.moveTo(fp[i].x, fp[i].y); o.lineTo(up[i].x, up[i].y); o.stroke(); }
+      }
+      o.restore();
+    }
+
+    // 1. Time-Echo Minkowski Spacetime Ribbons (visible in 'echo' dimension!)
+    if (this.echoMix > 0.04) {
+      o.save();
+      for (const h of this.hunters) {
+        if (h.hist.length > 1) {
+          o.strokeStyle = red; o.lineWidth = 1.8; o.globalAlpha = 0.78 * this.echoMix; o.beginPath();
+          h.hist.forEach((pt, i) => {
+            const age = (h.hist.length - 1 - i) / Math.max(1, h.hist.length);
+            const sp = pr(pt.x, pt.y, pt.z + age * 0.16);
+            if (sp) (i === 0 ? o.moveTo(sp.x, sp.y) : o.lineTo(sp.x, sp.y));
+          }); o.stroke();
+          for (let i = 0; i < h.hist.length; i += 7) {
+            const pt = h.hist[i], age = (h.hist.length - 1 - i) / Math.max(1, h.hist.length);
+            const sp = pr(pt.x, pt.y, pt.z + age * 0.16); if (!sp) continue;
+            o.globalAlpha = (1 - age * 0.55) * 0.60 * this.echoMix;
+            o.beginPath(); o.arc(sp.x, sp.y, 6 + age * 5, 0, Math.PI * 2); o.stroke();
+          }
+        }
+        // Projected future patrol vector
+        const h0 = pr(h.x, h.y, h.z), ht = pr(h.tx, h.ty, h.z);
+        if (h0 && ht) {
+          o.setLineDash([5, 4]); o.strokeStyle = gold; o.lineWidth = 1.5; o.globalAlpha = 0.85 * this.echoMix;
+          o.beginPath(); o.moveTo(h0.x, h0.y); o.lineTo(ht.x, ht.y); o.stroke(); o.setLineDash([]);
+        }
+      }
+      if (this.playerHist.length > 2) {
+        o.strokeStyle = cyan; o.lineWidth = 1.6; o.globalAlpha = 0.68 * this.echoMix; o.beginPath();
+        this.playerHist.forEach((pt, i) => {
+          const age = (this.playerHist.length - 1 - i) / Math.max(1, this.playerHist.length);
+          const sp = pr(pt.x, pt.y, pt.z + age * 0.10);
+          if (sp) (i === 0 ? o.moveTo(sp.x, sp.y) : o.lineTo(sp.x, sp.y));
+        }); o.stroke();
+      }
+      o.restore();
+    }
+
+    // 2. Standing-Wave Phantom Decoy (Looping Wave Ghost)
+    if (this.phantom) {
+      const ph = this.phantom, sp = pr(ph.x, ph.y, ph.z);
+      if (sp) {
+        drawStem(ph.x, ph.y, ph.z, gold);
+        o.save(); o.strokeStyle = gold; o.lineWidth = 1.6; o.setLineDash([4, 3]);
+        o.beginPath(); o.arc(sp.x, sp.y, 12 + Math.sin(this.elapsed * 8) * 3, 0, Math.PI * 2); o.stroke();
+        o.setLineDash([]); o.fillStyle = gold; o.globalAlpha = 0.85; o.beginPath(); o.arc(sp.x, sp.y, 4.5, 0, Math.PI * 2); o.fill(); o.restore();
       }
     }
-    gl.uniform4fv(u.uScrams, scArr); gl.uniform4fv(u.uScramSeed, sdArr);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // 3. Extraction Gate & 3D Resonance Cores
+    if (this.gate) {
+      const gp = pr(this.gate.x, this.gate.y, 0.04);
+      if (gp) {
+        o.save(); o.strokeStyle = this.gate.open ? cyan : gold; o.lineWidth = this.gate.open ? 2.2 : 1.3;
+        o.setLineDash(this.gate.open ? [] : [5, 5]);
+        o.beginPath(); o.arc(gp.x, gp.y, 17, 0, Math.PI * 2); o.stroke();
+        if (this.gate.open) { o.beginPath(); o.arc(gp.x, gp.y, 10 + Math.sin(this.elapsed * 5) * 2, 0, Math.PI * 2); o.stroke(); }
+        o.restore();
+      }
+    }
+    for (const c of this.cores) {
+      if (c.taken) continue;
+      drawStem(c.x, c.y, c.z, gold);
+      const sp = pr(c.x, c.y, c.z); if (!sp) continue;
+      const r = 8.5 + Math.sin(c.pulse) * 1.6;
+      o.save(); o.translate(sp.x, sp.y); o.rotate(this.elapsed * 1.1); o.strokeStyle = gold; o.lineWidth = 1.6;
+      o.beginPath(); o.moveTo(0,-r); o.lineTo(r*0.36,-r*0.36); o.lineTo(r,0); o.lineTo(r*0.36,r*0.36);
+      o.lineTo(0,r); o.lineTo(-r*0.36,r*0.36); o.lineTo(-r,0); o.lineTo(-r*0.36,-r*0.36); o.closePath();
+      o.stroke(); o.fillStyle = gold; o.beginPath(); o.arc(0, 0, 2.3, 0, Math.PI * 2); o.fill(); o.restore();
+    }
+
+    // 4. Hunters (Ground Stalkers + Elevated Arch Drones) & Player + Minimal Top-Left Shields/Echo Gauge
+    for (const h of this.hunters) {
+      drawStem(h.x, h.y, h.z, red);
+      const sp = pr(h.x, h.y, h.z); if (!sp) continue;
+      o.save(); o.globalAlpha = Core.clamp(0.45 + h.reveal * 0.55, 0, 1);
+      o.strokeStyle = red; o.lineWidth = h.mode === 'hunt' ? 2.0 : 1.3;
+      o.beginPath(); o.arc(sp.x, sp.y, h.air ? 15 : 12, 0, Math.PI * 2); o.stroke();
+      o.translate(sp.x, sp.y); o.rotate(h.ang); o.fillStyle = red;
+      o.beginPath(); o.moveTo(8, 0); o.lineTo(-5.5, -5); o.lineTo(-2.5, 0); o.lineTo(-5.5, 5); o.closePath(); o.fill(); o.restore();
+    }
+    if (this.player) {
+      const pl = this.player; drawStem(pl.x, pl.y, pl.z, cyan);
+      const sp = pr(pl.x, pl.y, pl.z);
+      if (sp) {
+        const hurt = pl.inv > 0 && Math.floor(this.elapsed * 16) % 2 === 1;
+        o.save(); o.fillStyle = cyan; o.globalAlpha = hurt ? 0.5 : 1; o.beginPath(); o.arc(sp.x, sp.y, 5.4, 0, Math.PI * 2); o.fill();
+        o.strokeStyle = hurt ? red : ink; o.lineWidth = 1.3; o.beginPath(); o.arc(sp.x, sp.y, 8.6, 0, Math.PI * 2); o.stroke();
+        // Compact diegetic Echo Energy arc right around the player when in Echo or recharging
+        if (this.echoEnergy < 0.99 || this.dim === 'echo') {
+          o.strokeStyle = gold; o.lineWidth = 1.8; o.beginPath();
+          o.arc(sp.x, sp.y, 13.5, -Math.PI/2, -Math.PI/2 + Math.PI * 2 * this.echoEnergy); o.stroke();
+        }
+        o.restore();
+      }
+      for (let i = 0; i < pl.maxHp; i++) {
+        o.fillStyle = i < pl.hp ? cyan : (lit ? 'rgba(20,20,22,0.20)' : 'rgba(255,255,255,0.18)');
+        o.beginPath(); o.arc(24 + i * 14, 24, 3.6, 0, Math.PI * 2); o.fill();
+      }
+    }
+    for (const s of this.sparks) { const sp = pr(s.x, s.y, s.z); if (!sp) continue; o.globalAlpha = s.life/s.maxLife; o.fillStyle = s.col; o.beginPath(); o.arc(sp.x, sp.y, 2.1, 0, Math.PI*2); o.fill(); }
+    o.globalAlpha = 1;
+    if (this.state !== 'play') {
+      o.save(); o.textAlign = 'center'; o.textBaseline = 'middle';
+      o.fillStyle = lit ? 'rgba(241,236,229,0.82)' : 'rgba(10,16,24,0.78)'; o.fillRect(this.cssW*0.5-170, this.cssH*0.5-46, 340, 92);
+      o.strokeStyle = this.state === 'clear' ? cyan : red; o.lineWidth = 1; o.strokeRect(this.cssW*0.5-170, this.cssH*0.5-46, 340, 92);
+      o.fillStyle = ink; o.font = '600 21px "PingFang SC", sans-serif';
+      o.fillText(this.state === 'clear' ? '声 波 撤 离 完 成' : '护 盾 击 破', this.cssW*0.5, this.cssH*0.5-12);
+      o.fillStyle = this.state === 'clear' ? cyan : red; o.font = '500 12.5px "PingFang SC", sans-serif';
+      o.fillText(this.state === 'clear' ? '点击画布或按 Space 进入下一扇区' : '点击画布或按 R 立即重试本扇区', this.cssW*0.5, this.cssH*0.5+20);
+      o.restore();
+    }
   }
 
   exportPNG() {
     this.render();
-    const a = document.createElement('a'); a.href = this.canvas.toDataURL('image/png');
-    a.download = `mpy-silent-wave-s${this.sector}-${Date.now()}.png`; a.click();
+    const out = document.createElement('canvas'); out.width = this.canvas.width; out.height = this.canvas.height;
+    const c = out.getContext('2d'); c.drawImage(this.canvas, 0, 0); if (this.overlay) c.drawImage(this.overlay, 0, 0);
+    const a = document.createElement('a'); a.href = out.toDataURL('image/png'); a.download = `mpy-silent3d-${this.dim}-${Date.now()}.png`; a.click();
   }
 
   exposeHooks() {
@@ -935,4 +901,5 @@ class SilentWaveApp {
 
 window.SILENT_PALETTES = SILENT_PALETTES;
 window.SILENT_DEFAULTS = SILENT_DEFAULTS;
+window.SILENT_SECTORS = SILENT_SECTORS;
 window.SilentWaveApp = SilentWaveApp;
