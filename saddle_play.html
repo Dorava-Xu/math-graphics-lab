@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>鞍点游戏 · Saddle Play — 双模式纯波纹等高线拓扑玩法</title>
+  <style>
+    :root { color-scheme: light; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden; background: #0F0F11; color: #111111; font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
+    .wui-root { position: relative; width: 100vw; height: 100vh; overflow: hidden; background: #0F0F11; }
+    .wui-screen { position: absolute; inset: 0; width: 100%; height: 100%; background: #0F0F11; }
+    #saddle-canvas, #saddle-overlay { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #saddle-canvas { touch-action: none; }
+    #saddle-overlay { pointer-events: none; }
+    .wui-top { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: center; z-index: 15; background: rgba(18, 18, 22, 0.78); backdrop-filter: blur(8px); padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14); }
+    .wui-root.is-light-pal .wui-top { background: rgba(244, 240, 232, 0.90); border-color: rgba(24, 24, 27, 0.18); }
+    .wui-mode-btn, .wui-lvl-btn { appearance: none; border: 1px solid transparent; background: transparent; color: #D8D4CC; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .wui-mode-btn { font-weight: 700; }
+    .wui-mode-btn:hover, .wui-lvl-btn:hover { background: rgba(255, 255, 255, 0.10); color: #FFFFFF; }
+    .wui-mode-btn.on { background: #72F4EE; color: #0F0F11; }
+    .wui-lvl-btn.on { background: #F2EFE9; color: #111111; }
+    .wui-root.is-light-pal .wui-mode-btn, .wui-root.is-light-pal .wui-lvl-btn { color: #3F3F46; }
+    .wui-root.is-light-pal .wui-mode-btn:hover, .wui-root.is-light-pal .wui-lvl-btn:hover { background: rgba(24, 24, 27, 0.08); color: #111111; }
+    .wui-root.is-light-pal .wui-mode-btn.on { background: #1458A8; color: #FFFFFF; }
+    .wui-root.is-light-pal .wui-lvl-btn.on { background: #141416; color: #FAF8F3; }
+    .wui-sep { width: 4px; height: 4px; border-radius: 50%; background: rgba(255, 255, 255, 0.28); margin: 0 3px; flex-shrink: 0; }
+    .wui-root.is-light-pal .wui-sep { background: rgba(20, 20, 22, 0.28); }
+    .wui-bar { position: absolute; left: 14px; right: 14px; bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; pointer-events: none; z-index: 15; }
+    .wui-bar-l { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; pointer-events: auto; background: rgba(18, 18, 22, 0.78); backdrop-filter: blur(8px); padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14); }
+    .wui-root.is-light-pal .wui-bar-l { background: rgba(244, 240, 232, 0.90); border-color: rgba(24, 24, 27, 0.18); }
+    .wui-toggle-btn { appearance: none; text-decoration: none; border: 1px solid rgba(255, 255, 255, 0.20); background: rgba(255, 255, 255, 0.08); color: #EAE6DC; border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .wui-toggle-btn.on { background: #F2EFE9; color: #111111; border-color: #F2EFE9; }
+    .wui-root.is-light-pal .wui-toggle-btn { border-color: #C8C1B6; background: #FFFFFF; color: #111111; }
+    .wui-root.is-light-pal .wui-toggle-btn.on { background: #111111; color: #FAF8F3; border-color: #111111; }
+    .wui-hint { font-size: 10.5px; color: #B4B0A8; padding: 0 4px; max-width: 520px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wui-root.is-light-pal .wui-hint { color: #57534E; }
+    .wui-fps { font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; color: #B8B5AE; padding: 0 4px; }
+    .wui-root.is-light-pal .wui-fps { color: #57534E; }
+    .wui-mark { display: inline-flex; gap: 2px; align-items: center; pointer-events: auto; padding: 4px 6px; border-radius: 6px; background: rgba(18, 18, 22, 0.55); flex-shrink: 0; }
+    .wui-root.is-light-pal .wui-mark { background: rgba(244, 240, 232, 0.80); }
+    .wui-sq { width: 8px; height: 8px; display: inline-block; }
+    .wui-drawer { position: absolute; left: 16px; bottom: 52px; width: min(352px, calc(100vw - 32px)); max-height: calc(100vh - 110px); overflow-y: auto; background: rgba(250, 248, 243, 0.96); border: 1px solid #C8C1B6; border-radius: 12px; padding: 12px 14px; box-shadow: 0 12px 32px rgba(17, 17, 19, 0.28); display: none; flex-direction: column; gap: 8px; z-index: 25; color: #111111; }
+    .wui-drawer.open { display: flex; }
+    .wui-dhead { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; color: #111111; }
+    .wui-sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 12px; }
+    .wui-srow { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: #111111; }
+    .wui-shead { display: flex; justify-content: space-between; font-family: ui-monospace, Consolas, "PingFang SC", sans-serif; }
+    .wui-sval { color: #57534E; font-weight: 600; }
+    .wui-srow input[type="range"] { width: 100%; margin: 0; accent-color: #111111; cursor: pointer; }
+    .wui-dfoot { display: flex; flex-wrap: wrap; gap: 5px; padding-top: 6px; border-top: 1px solid #E2DCD2; }
+    .wui-chip { appearance: none; border: 1px solid #C8C1B6; background: #FFFFFF; color: #111111; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .wui-chip.on { background: #111111; color: #FFFFFF; border-color: #111111; }
+    .wui-paste-box { display: none; flex-direction: column; gap: 5px; padding-top: 4px; }
+    .wui-paste-box.open { display: flex; }
+    .wui-paste-ta { width: 100%; min-height: 54px; border: 1px solid #C8C1B6; border-radius: 8px; padding: 6px 8px; font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; background: #FFFFFF; color: #111111; caret-color: #111111; -webkit-text-fill-color: #111111; }
+  </style>
+</head>
+<body>
+  <div class="wui-root" id="wui-root">
+    <div class="wui-screen">
+      <canvas id="saddle-canvas"></canvas>
+      <canvas id="saddle-overlay"></canvas>
+    </div>
+    <nav class="wui-top" aria-label="模式与关卡切换">
+      <button type="button" class="wui-mode-btn on" data-mode="slip">模式 1 · 鞍点逃生</button>
+      <button type="button" class="wui-mode-btn" data-mode="trap">模式 2 · 捏核围捕</button>
+      <span class="wui-sep" aria-hidden="true"></span>
+      <button type="button" class="wui-lvl-btn on" data-lvl="0">S1 · 双核破壁</button>
+      <button type="button" class="wui-lvl-btn" data-lvl="1">S2 · 莲瓣迷宫</button>
+      <button type="button" class="wui-lvl-btn" data-lvl="2">S3 · 双星潮汐</button>
+      <button type="button" class="wui-lvl-btn" data-lvl="3">S4 · 藤原双旋</button>
+    </nav>
+    <div class="wui-bar">
+      <div class="wui-bar-l">
+        <a href="index.html" class="wui-toggle-btn">← 展厅</a>
+        <button type="button" class="wui-toggle-btn" data-act="drawer">参数 (P)</button>
+        <button type="button" class="wui-toggle-btn wui-paper-btn">宣纸版画</button>
+        <button type="button" class="wui-toggle-btn wui-reset-lvl-btn">重置本关 (R)</button>
+        <button type="button" class="wui-toggle-btn wui-png-btn">PNG</button>
+        <span class="wui-hint">WASD/方向键游动 · 拖白点扯开 RGB 鞍点通道 · Tab 切模式</span>
+        <span class="wui-fps">60 FPS</span>
+      </div>
+      <span class="wui-mark" aria-hidden="true">
+        <span class="wui-sq" style="background:#0038FF"></span>
+        <span class="wui-sq" style="background:#00C853"></span>
+        <span class="wui-sq" style="background:#FF1E3C"></span>
+      </span>
+    </div>
+    <aside class="wui-drawer" aria-label="鞍点游戏波场参数">
+      <div class="wui-dhead"><span>鞍点游戏 · 纯净 v4 宽波参数</span><button type="button" class="wui-chip wui-close-btn">收起</button></div>
+      <div class="wui-sliders"></div>
+      <div class="wui-dfoot">
+        <button type="button" class="wui-chip on wui-copy-btn">复制参数</button>
+        <button type="button" class="wui-chip wui-paste-btn">粘贴参数</button>
+        <button type="button" class="wui-chip wui-reset-btn">重置默认</button>
+        <button type="button" class="wui-chip wui-export-btn">导出 PNG</button>
+      </div>
+      <div class="wui-paste-box">
+        <textarea class="wui-paste-ta" placeholder="粘贴鞍点波场参数 JSON..."></textarea>
+        <button type="button" class="wui-chip on wui-paste-apply" style="align-self:flex-end;">应用 JSON</button>
+      </div>
+    </aside>
+  </div>
+  <script src="core.js"></script>
+  <script src="saddle_play.js"></script>
+  <script src="saddle_play_controls.js"></script>
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const app = new window.SaddlePlayApp(document.getElementById('saddle-canvas'), document.getElementById('saddle-overlay'));
+      window.__spControls = window.mountSaddlePlayControls(app, document.getElementById('wui-root'));
+    });
+  </script>
+</body>
+</html>
