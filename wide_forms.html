@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>宽波造形 · Wide-Wave Forms</title>
+  <style>
+    :root { color-scheme: light; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden; background: #0F0F11; color: #111111; font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
+    .wui-root { position: relative; width: 100vw; height: 100vh; overflow: hidden; background: #0F0F11; }
+    .wui-screen { position: absolute; inset: 0; width: 100%; height: 100%; background: #0F0F11; }
+    #wide-forms-canvas, #wide-forms-overlay { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #wide-forms-canvas { touch-action: none; }
+    #wide-forms-overlay { pointer-events: none; }
+    .wui-top { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 24px); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: center; z-index: 15; background: rgba(18, 18, 22, 0.72); backdrop-filter: blur(8px); padding: 4px 7px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14); }
+    .wui-root.is-light-pal .wui-top { background: rgba(244, 240, 232, 0.88); border-color: rgba(24, 24, 27, 0.18); }
+    .wui-form-btn { appearance: none; border: 1px solid transparent; background: transparent; color: #D8D4CC; border-radius: 999px; padding: 3px 10px; font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .wui-form-btn:hover { background: rgba(255, 255, 255, 0.10); color: #FFFFFF; }
+    .wui-form-btn.on { background: #F2EFE9; color: #111111; }
+    .wui-root.is-light-pal .wui-form-btn { color: #3F3F46; }
+    .wui-root.is-light-pal .wui-form-btn:hover { background: rgba(24, 24, 27, 0.08); color: #111111; }
+    .wui-root.is-light-pal .wui-form-btn.on { background: #141416; color: #FAF8F3; }
+    .wui-bar { position: absolute; left: 14px; right: 14px; bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; pointer-events: none; z-index: 15; }
+    .wui-bar-l { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; pointer-events: auto; background: rgba(18, 18, 22, 0.74); backdrop-filter: blur(8px); padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14); }
+    .wui-root.is-light-pal .wui-bar-l { background: rgba(244, 240, 232, 0.88); border-color: rgba(24, 24, 27, 0.18); }
+    .wui-toggle-btn { appearance: none; text-decoration: none; border: 1px solid rgba(255, 255, 255, 0.20); background: rgba(255, 255, 255, 0.08); color: #EAE6DC; border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .wui-toggle-btn.on { background: #F2EFE9; color: #111111; border-color: #F2EFE9; }
+    .wui-root.is-light-pal .wui-toggle-btn { border-color: #C8C1B6; background: #FFFFFF; color: #111111; }
+    .wui-root.is-light-pal .wui-toggle-btn.on { background: #111111; color: #FAF8F3; border-color: #111111; }
+    .wui-hint { font-size: 10.5px; color: #A6A39D; padding: 0 4px; max-width: 460px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wui-root.is-light-pal .wui-hint { color: #57534E; }
+    .wui-fps { font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; color: #B8B5AE; padding: 0 4px; }
+    .wui-root.is-light-pal .wui-fps { color: #57534E; }
+    .wui-mark { display: inline-flex; gap: 2px; align-items: center; pointer-events: auto; padding: 4px 6px; border-radius: 6px; background: rgba(18, 18, 22, 0.55); flex-shrink: 0; }
+    .wui-root.is-light-pal .wui-mark { background: rgba(244, 240, 232, 0.80); }
+    .wui-sq { width: 8px; height: 8px; display: inline-block; }
+    .wui-drawer { position: absolute; left: 16px; bottom: 52px; width: min(352px, calc(100vw - 32px)); max-height: calc(100vh - 110px); overflow-y: auto; background: rgba(250, 248, 243, 0.96); border: 1px solid #C8C1B6; border-radius: 12px; padding: 12px 14px; box-shadow: 0 12px 32px rgba(17, 17, 19, 0.28); display: none; flex-direction: column; gap: 8px; z-index: 25; color: #111111; }
+    .wui-drawer.open { display: flex; }
+    .wui-dhead { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; color: #111111; }
+    .wui-sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 12px; }
+    .wui-srow { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: #111111; }
+    .wui-shead { display: flex; justify-content: space-between; font-family: ui-monospace, Consolas, "PingFang SC", sans-serif; }
+    .wui-sval { color: #57534E; font-weight: 600; }
+    .wui-srow input[type="range"] { width: 100%; margin: 0; accent-color: #111111; cursor: pointer; }
+    .wui-dfoot { display: flex; flex-wrap: wrap; gap: 5px; padding-top: 6px; border-top: 1px solid #E2DCD2; }
+    .wui-chip { appearance: none; border: 1px solid #C8C1B6; background: #FFFFFF; color: #111111; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .wui-chip.on { background: #111111; color: #FFFFFF; border-color: #111111; }
+    .wui-paste-box { display: none; flex-direction: column; gap: 5px; padding-top: 4px; }
+    .wui-paste-box.open { display: flex; }
+    .wui-paste-ta { width: 100%; min-height: 54px; border: 1px solid #C8C1B6; border-radius: 8px; padding: 6px 8px; font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; background: #FFFFFF; color: #111111; caret-color: #111111; -webkit-text-fill-color: #111111; }
+  </style>
+</head>
+<body>
+  <div class="wui-root" id="wui-root">
+    <div class="wui-screen">
+      <canvas id="wide-forms-canvas"></canvas>
+      <canvas id="wide-forms-overlay"></canvas>
+    </div>
+    <nav class="wui-top" aria-label="宽波造形预设">
+      <button type="button" class="wui-form-btn on" data-form="jellyfish">01 水母</button>
+      <button type="button" class="wui-form-btn" data-form="mitosis">02 分裂</button>
+      <button type="button" class="wui-form-btn" data-form="chladni">03 莲花</button>
+      <button type="button" class="wui-form-btn" data-form="roche">04 双星</button>
+      <button type="button" class="wui-form-btn" data-form="typhoon">05 双台风</button>
+      <button type="button" class="wui-form-btn" data-form="lemniscate">06 ∞ 环</button>
+      <button type="button" class="wui-form-btn" data-form="vase">07 花瓶</button>
+      <button type="button" class="wui-form-btn" data-form="islands">08 孤岛</button>
+    </nav>
+    <div class="wui-bar">
+      <div class="wui-bar-l">
+        <a href="index.html" class="wui-toggle-btn">← 展厅</a>
+        <button type="button" class="wui-toggle-btn">参数 (P)</button>
+        <button type="button" class="wui-toggle-btn wui-paper-btn">宣纸版画</button>
+        <button type="button" class="wui-toggle-btn on wui-nodes-btn">波源点: 开</button>
+        <button type="button" class="wui-toggle-btn wui-reform-btn">重置造型</button>
+        <button type="button" class="wui-toggle-btn wui-png-btn">PNG</button>
+        <span class="wui-hint">拖动白点拉扯形状 · 双击空白加点 · 右键删点</span>
+        <span class="wui-fps">60 FPS</span>
+      </div>
+      <span class="wui-mark" aria-hidden="true">
+        <span class="wui-sq" style="background:#0038FF"></span>
+        <span class="wui-sq" style="background:#00C853"></span>
+        <span class="wui-sq" style="background:#FF1E3C"></span>
+      </span>
+    </div>
+    <aside class="wui-drawer" aria-label="宽波造形参数">
+      <div class="wui-dhead"><span>宽波造形 · 最初 v4 大间距参数</span><button type="button" class="wui-chip wui-close-btn">收起</button></div>
+      <div class="wui-sliders"></div>
+      <div class="wui-dfoot">
+        <button type="button" class="wui-chip on wui-copy-btn">复制参数</button>
+        <button type="button" class="wui-chip wui-paste-btn">粘贴参数</button>
+        <button type="button" class="wui-chip wui-reset-btn">重置默认</button>
+        <button type="button" class="wui-chip wui-export-btn">导出 PNG</button>
+      </div>
+      <div class="wui-paste-box">
+        <textarea class="wui-paste-ta" placeholder="粘贴宽波参数 JSON..."></textarea>
+        <button type="button" class="wui-chip on wui-paste-apply" style="align-self:flex-end;">应用 JSON</button>
+      </div>
+    </aside>
+  </div>
+  <script src="core.js"></script>
+  <script src="wide_forms.js"></script>
+  <script src="wide_forms_controls.js"></script>
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const app = new window.WideFormsApp(document.getElementById('wide-forms-canvas'), document.getElementById('wide-forms-overlay'));
+      window.__wfControls = window.mountWideFormsControls(app, document.getElementById('wui-root'));
+    });
+  </script>
+</body>
+</html>
