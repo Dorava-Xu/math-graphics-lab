@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>塑波 · Contour Flow 等高线地形导流雕塑</title>
+  <style>
+    :root { color-scheme: light; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden; background: #0B111A; color: #111111; font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
+    .wui-root { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+    .wui-screen { position: absolute; inset: 0; width: 100%; height: 100%; background: #0B111A; }
+    #contour-flow-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    .wui-bar { position: absolute; left: 14px; right: 14px; bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; pointer-events: none; z-index: 15; }
+    .wui-bar-l { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; pointer-events: auto; background: rgba(12, 18, 28, 0.76); backdrop-filter: blur(8px); padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14); }
+    .wui-root.is-light-pal .wui-bar-l { background: rgba(244, 240, 232, 0.88); border-color: rgba(24, 24, 27, 0.18); }
+    .wui-toggle-btn { appearance: none; text-decoration: none; border: 1px solid rgba(255, 255, 255, 0.20); background: rgba(255, 255, 255, 0.08); color: #EAE6DC; border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .wui-toggle-btn.on { background: #E9E4D9; color: #111111; border-color: #E9E4D9; }
+    .wui-root.is-light-pal .wui-toggle-btn { border-color: #C8C1B6; background: #FFFFFF; color: #111111; }
+    .wui-root.is-light-pal .wui-toggle-btn.on { background: #111111; color: #FAF8F3; border-color: #111111; }
+    .wui-hint { font-size: 10.5px; color: #A6B8CE; padding: 0 4px; max-width: 420px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wui-root.is-light-pal .wui-hint { color: #57534E; }
+    .wui-fps { font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; color: #B8C4D4; padding: 0 4px; }
+    .wui-root.is-light-pal .wui-fps { color: #57534E; }
+    .wui-mark { display: inline-flex; gap: 2px; align-items: center; pointer-events: auto; padding: 4px 6px; border-radius: 6px; background: rgba(12, 18, 28, 0.55); flex-shrink: 0; }
+    .wui-root.is-light-pal .wui-mark { background: rgba(244, 240, 232, 0.80); }
+    .wui-sq { width: 8px; height: 8px; display: inline-block; }
+    .wui-drawer { position: absolute; left: 16px; bottom: 52px; width: min(382px, calc(100vw - 32px)); max-height: calc(100vh - 76px); overflow-y: auto; background: rgba(250, 248, 243, 0.96); border: 1px solid #C8C1B6; border-radius: 12px; padding: 12px 14px; box-shadow: 0 12px 32px rgba(17, 17, 19, 0.28); display: none; flex-direction: column; gap: 8px; z-index: 25; color: #111111; }
+    .wui-drawer.open { display: flex; }
+    .wui-dhead { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; color: #111111; }
+    .wui-sec-lbl { font-size: 10.5px; font-weight: 700; color: #57534E; letter-spacing: 0.04em; margin-top: 2px; }
+    .wui-algos { display: flex; flex-wrap: wrap; gap: 5px; }
+    .wui-chip { appearance: none; border: 1px solid #C8C1B6; background: #FFFFFF; color: #111111; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .wui-chip.on { background: #111111; color: #FFFFFF; border-color: #111111; }
+    .wui-colors { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .wui-citem { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10.5px; color: #44403C; font-weight: 600; cursor: pointer; }
+    .wui-citem input[type="color"] { width: 100%; height: 24px; border: 1px solid #C8C1B6; border-radius: 6px; padding: 1px; background: #FFFFFF; cursor: pointer; }
+    .wui-sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+    .wui-srow { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: #111111; }
+    .wui-shead { display: flex; justify-content: space-between; font-family: ui-monospace, Consolas, "PingFang SC", sans-serif; }
+    .wui-sval { color: #57534E; font-weight: 600; }
+    .wui-srow input[type="range"] { width: 100%; margin: 0; accent-color: #111111; cursor: pointer; }
+    .wui-dfoot { display: flex; flex-wrap: wrap; gap: 5px; padding-top: 6px; border-top: 1px solid #E2DCD2; }
+    .wui-paste-box { display: none; flex-direction: column; gap: 5px; padding-top: 4px; }
+    .wui-paste-box.open { display: flex; }
+    .wui-paste-ta { width: 100%; min-height: 54px; border: 1px solid #C8C1B6; border-radius: 8px; padding: 6px 8px; font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; background: #FFFFFF; color: #111111; caret-color: #111111; -webkit-text-fill-color: #111111; }
+  </style>
+</head>
+<body>
+  <div class="wui-root" id="wui-root">
+    <div class="wui-screen"><canvas id="contour-flow-canvas"></canvas></div>
+    <div class="wui-bar">
+      <div class="wui-bar-l">
+        <a href="index.html" class="wui-toggle-btn">← 展厅</a>
+        <button type="button" class="wui-toggle-btn">参数 (P)</button>
+        <button type="button" class="wui-toggle-btn on" data-tool="raise">▲ 隆起</button>
+        <button type="button" class="wui-toggle-btn" data-tool="carve">▼ 挖谷</button>
+        <button type="button" class="wui-toggle-btn" data-tool="smooth">≈ 抚平</button>
+        <button type="button" class="wui-toggle-btn wui-undo-btn">↶ 撤销</button>
+        <button type="button" class="wui-toggle-btn wui-flat-btn">平波 (C)</button>
+        <button type="button" class="wui-toggle-btn wui-mode-btn">自由沙盒</button>
+        <button type="button" class="wui-toggle-btn wui-pal-btn">配色: 冷月雕版</button>
+        <span class="wui-hint">左键隆起山脊 · 右键挖出河谷 · Shift 抚平 · 滚轮调笔</span>
+        <span class="wui-fps">60 FPS</span>
+      </div>
+      <span class="wui-mark" aria-hidden="true">
+        <span class="wui-sq" style="background:#0038FF"></span>
+        <span class="wui-sq" style="background:#00C853"></span>
+        <span class="wui-sq" style="background:#FF1E3C"></span>
+      </span>
+    </div>
+    <aside class="wui-drawer" aria-label="塑波地形与色彩参数">
+      <div class="wui-dhead"><span>塑波 · 关卡 / 地形预设 / 色彩参数</span><button type="button" class="wui-chip wui-close-btn">收起</button></div>
+      <div class="wui-sec-lbl">6 关拓扑解谜直达</div>
+      <div class="wui-algos">
+        <button type="button" class="wui-chip" data-lvl="0">01 引流</button>
+        <button type="button" class="wui-chip" data-lvl="1">02 绕礁</button>
+        <button type="button" class="wui-chip" data-lvl="2">03 双涧</button>
+        <button type="button" class="wui-chip" data-lvl="3">04 悬谷</button>
+        <button type="button" class="wui-chip" data-lvl="4">05 回旋</button>
+        <button type="button" class="wui-chip" data-lvl="5">06 三泉</button>
+      </div>
+      <div class="wui-sec-lbl">自由沙盒数学曲面预设</div>
+      <div class="wui-algos">
+        <button type="button" class="wui-chip" data-surf="canyon">双峰峡谷</button>
+        <button type="button" class="wui-chip" data-surf="saddle">马鞍面</button>
+        <button type="button" class="wui-chip" data-surf="vortex">螺旋涡盆</button>
+        <button type="button" class="wui-chip" data-surf="flat">空白平波</button>
+        <button type="button" class="wui-chip on wui-burst-btn">撒一批光珠 (Space)</button>
+      </div>
+      <div class="wui-sec-lbl">配色模板与显示开关</div>
+      <div class="wui-algos">
+        <button type="button" class="wui-chip on" data-pal="moonSculpt">冷月雕版</button>
+        <button type="button" class="wui-chip" data-pal="celadonRelief">青瓷浮雕</button>
+        <button type="button" class="wui-chip" data-pal="paperWoodcut">宣纸木刻</button>
+        <button type="button" class="wui-chip" data-pal="obsidianMono">墨玉极简</button>
+        <button type="button" class="wui-chip wui-light-btn">浅色纸感: 关</button>
+        <button type="button" class="wui-chip on wui-hud-btn">波纹 HUD: 显示</button>
+      </div>
+      <div class="wui-sec-lbl">自定义 5 色</div>
+      <div class="wui-colors">
+        <label class="wui-citem"><input type="color" data-col="bgHex" value="#0B111A" /><span>背景</span></label>
+        <label class="wui-citem"><input type="color" data-col="oceanHex" value="#58749C" /><span>平波</span></label>
+        <label class="wui-citem"><input type="color" data-col="playerHex" value="#76EFEA" /><span>河谷/珠</span></label>
+        <label class="wui-citem"><input type="color" data-col="enemyHex" value="#F27A66" /><span>熵障</span></label>
+        <label class="wui-citem"><input type="color" data-col="accentHex" value="#F6C868" /><span>山脊/井</span></label>
+      </div>
+      <div class="wui-sec-lbl">3D 浮雕深度 · 引力坡度 · 波纹参数</div>
+      <div class="wui-sliders"></div>
+      <div class="wui-dfoot">
+        <button type="button" class="wui-chip on wui-copy-btn">复制参数</button>
+        <button type="button" class="wui-chip wui-paste-btn">粘贴参数</button>
+        <button type="button" class="wui-chip wui-reset-btn">重置默认</button>
+        <button type="button" class="wui-chip wui-export-btn">导出 PNG</button>
+      </div>
+      <div class="wui-paste-box">
+        <textarea class="wui-paste-ta" placeholder="粘贴塑波参数 JSON..."></textarea>
+        <button type="button" class="wui-chip on wui-paste-apply" style="align-self:flex-end;">应用 JSON</button>
+      </div>
+    </aside>
+  </div>
+  <script src="core.js"></script>
+  <script src="contour_flow.js"></script>
+  <script src="contour_flow_controls.js"></script>
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const app = new window.ContourFlowApp(document.getElementById('contour-flow-canvas'));
+      window.__cfControls = window.mountContourFlowControls(app, document.getElementById('wui-root'));
+    });
+  </script>
+</body>
+</html>
